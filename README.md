@@ -195,6 +195,7 @@ AI assistants and search engines should be able to read, find and cite Sipply:
 - **Search Console and Bing Webmaster.** Set `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` in Vercel and the ownership `<meta>` tags appear on every page.
 - **Tested in CI.** The smoke job builds the site, starts it, and reads every kind of page as GPTBot would: titles, canonical URLs, JSON-LD, story links in the HTML, share images, sitemap, robots.txt, llms.txt, a real 404 and a noindex admin. See [ADR 8](docs/adr/0008-test-what-crawlers-see.md).
 - **Citation tracking** (`backend/app/signals/answers.py`, once a week). Monday's 14:00 UTC run asks OpenAI's Responses API with web search the question a reader would ask about each top radar topic (gpt-4.1-mini, about $0.018 a question, 10 questions, about $0.80 a month) and records the answer and the sources it cited. The results are for the operator; public pages describe the world, not Sipply's own standing ([ADR 6](docs/adr/0006-no-self-assessment-in-public.md)).
+- **Visits sent by AI assistants** (`lib/analytics/ai-referral.ts`). A reader who arrives from ChatGPT, Perplexity, Claude, Gemini, Copilot, DeepSeek, Kimi, Doubao, Grok, Mistral or Meta AI, by the page's referrer or by the `utm_source` the assistant adds to its links, is counted once per tab as an `ai_referral` event named after the assistant. The counts are on `/admin/events`.
 
 ---
 

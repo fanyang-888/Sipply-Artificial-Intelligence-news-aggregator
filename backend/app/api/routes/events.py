@@ -2,6 +2,7 @@
 
 Tracked event types:
   cluster_viewed          — user opened a cluster page
+  ai_referral             — an AI assistant sent the visit (entity = the assistant's name)
 
 Two sinks (both best-effort; failures are swallowed so the client never errors):
   1. Postgres `events` table — durable, per-device rows for behaviour/retention/NSM.
@@ -22,7 +23,14 @@ from pydantic import BaseModel
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["events"])
 
-_ALLOWED_TYPES = frozenset({"cluster_viewed"})
+_ALLOWED_TYPES = frozenset({"cluster_viewed", "ai_referral"})
+
+# The assistants lib/analytics/ai-referral.ts can name; anything else is dropped, so the
+# admin counters only ever hold these keys
+AI_SOURCES = frozenset({
+    "chatgpt", "perplexity", "claude", "gemini", "copilot", "deepseek",
+    "kimi", "doubao", "grok", "mistral", "meta",
+})
 
 _DAILY_TTL = 90 * 86_400  # 90 days in seconds
 
@@ -58,6 +66,8 @@ def record_event(payload: EventPayload, request: Request) -> None:
         return  # not a reader: keep the metrics about people
 
     entity_id = payload.entity_id[:128]
+    if payload.type == "ai_referral" and entity_id not in AI_SOURCES:
+        return
     device_id = (payload.device_id or None) and payload.device_id[:64]
     role = (payload.role or None) and payload.role[:32]
 

@@ -7,7 +7,9 @@
  * to an individual browser for retention metrics and personalization.
  */
 
-type EventType = "cluster_viewed";
+// cluster_viewed: a story page opened (entity = story id)
+// ai_referral: a visit an AI assistant sent here (entity = the assistant, lib/analytics/ai-referral.ts)
+type EventType = "cluster_viewed" | "ai_referral";
 
 const API_BASE =
   (process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "")) ?? "http://localhost:8000";
