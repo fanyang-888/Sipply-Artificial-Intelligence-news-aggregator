@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { AppProviders } from "@/components/app-providers";
+import { AiReferralTracker } from "@/components/layout/ai-referral-tracker";
 import { JsonLd } from "@/components/shared/json-ld";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { TopNav } from "@/components/layout/top-nav";
@@ -39,6 +40,7 @@ export function RootDocument({ lang, children }: { lang: Lang; children: ReactNo
           <SiteFooter />
         </AppProviders>
         <Analytics />
+        <AiReferralTracker />
       </body>
     </html>
   );

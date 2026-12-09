@@ -32,6 +32,7 @@ const L = {
     wer: "Engaged readers",
     returning: "Returning (2+ days)",
     totalReads: "Story reads",
+    types: { cluster_viewed: "Story views", ai_referral: "Visits sent by AI assistants" } as Record<string, string>,
   },
   zh: {
     title: "事件统计",
@@ -47,6 +48,7 @@ const L = {
     wer: "活跃读者",
     returning: "回访 (2+ 天)",
     totalReads: "阅读次数",
+    types: { cluster_viewed: "故事浏览", ai_referral: "AI 助手带来的访问" } as Record<string, string>,
   },
 } as const;
 
@@ -96,7 +98,7 @@ function EventCard({ stat, t }: { stat: EventStats; t: typeof L[keyof typeof L] 
 
   return (
     <div className="sp-glass p-5">
-      <p className="text-sm font-medium text-foreground">{formatTypeName(stat.type)}</p>
+      <p className="text-sm font-medium text-foreground">{t.types[stat.type] ?? formatTypeName(stat.type)}</p>
 
       {allZero ? (
         <p className="mt-3 text-xs [color:var(--text-muted)]">{t.noData}</p>

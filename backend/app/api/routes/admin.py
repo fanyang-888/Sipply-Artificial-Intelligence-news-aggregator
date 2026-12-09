@@ -242,7 +242,7 @@ def get_event_stats(
         client = _get_client()
         if client is None:
             return []
-        event_types = ["cluster_viewed"]
+        event_types = ["cluster_viewed", "ai_referral"]
         today = date.today()
         for etype in event_types:
             # Top entities by lifetime count
