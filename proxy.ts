@@ -36,7 +36,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Not: Next's own files, the API routes, the old /cluster/<id> redirect handler, and files
-  // with an extension (feed.xml, llms.txt, sitemap.xml, robots.txt, icons, the IndexNow key)
-  matcher: ["/((?!_next/|_vercel/|api/|cluster/|.*\\.[A-Za-z0-9]+$).*)"],
+  // Not: Next's own files, the API routes, the old /cluster/<id> redirect handler, the MCP
+  // endpoint (proxied to the API in next.config.ts), and files with an extension (feed.xml,
+  // llms.txt, sitemap.xml, robots.txt, icons, the IndexNow key)
+  matcher: ["/((?!_next/|_vercel/|api/|cluster/|mcp$|.*\\.[A-Za-z0-9]+$).*)"],
 };

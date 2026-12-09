@@ -14,6 +14,7 @@ from app.rate_limit import limiter
 from app.api.routes import health
 from app.api.routes import digest, clusters, search, pipeline_runs, admin, auth, subscribe, events, radar, hubs
 from app.logging_config import configure_logging
+from app.mcp_server import mcp, mcp_http_app
 
 configure_logging()
 logger = logging.getLogger(__name__)
@@ -44,7 +45,9 @@ async def lifespan(app: FastAPI):
     # Run migrations in a background thread so uvicorn starts immediately.
     loop = asyncio.get_event_loop()
     loop.run_in_executor(None, _run_startup_migrations)
-    yield
+    # The MCP endpoint's request handling lives for the app's lifetime
+    async with mcp.session_manager.run():
+        yield
 
 
 import os as _os
@@ -123,3 +126,6 @@ app.include_router(hubs.topics_router)
 app.include_router(hubs.weeks_router)
 app.include_router(hubs.days_router)
 app.include_router(hubs.feed_router)
+
+# POST /mcp — Sipply for AI assistants (app/mcp_server.py)
+app.router.routes.extend(mcp_http_app.routes)

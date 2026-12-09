@@ -52,6 +52,8 @@ export function buildLlmsTxt(digest: ApiDigest | null): string {
     "",
     "## Optional",
     "",
+    `- MCP server: ${SITE_URL}/mcp (Streamable HTTP, no login) — tools today_news, search_stories, ` +
+      "get_story and trend_radar, in English or Chinese",
     `- [Full text](${SITE_URL}/llms-full.txt): the 50 newest stories in full`,
     `- Any story as markdown: its address plus ".md", e.g. ${SITE_URL}/story/<slug>.md`,
     `- [RSS feed](${SITE_URL}/feed.xml): the 50 newest stories with summaries and sources`,

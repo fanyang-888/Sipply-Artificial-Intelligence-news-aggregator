@@ -97,6 +97,10 @@ describe("buildLlmsTxt", () => {
     expect(txt).toContain("(https://www.sipply.dev/sitemap.xml)");
   });
 
+  it("tells assistants they can connect over MCP", () => {
+    expect(buildLlmsTxt(null)).toContain("- MCP server: https://www.sipply.dev/mcp");
+  });
+
   it("still describes the site when the digest is unavailable", () => {
     const txt = buildLlmsTxt(null);
     expect(txt).toContain("## Main pages");
