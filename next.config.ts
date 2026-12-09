@@ -63,6 +63,11 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Sipply for AI assistants: www.sipply.dev/mcp is the API's MCP endpoint (backend/app/mcp_server.py).
+  // After files, before app/[lang]: "/mcp" is not a language.
+  async rewrites() {
+    return { beforeFiles: [], afterFiles: [{ source: "/mcp", destination: `${API_BASE}/mcp` }], fallback: [] };
+  },
   // The LinkedIn-draft feature was retired; old shared links land on the digest
   async redirects() {
     return [
