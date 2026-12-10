@@ -230,6 +230,9 @@ export type Translations = {
     coveredSources: string;
     relatedStories: string;
     relatedTopics: string;
+    background: string;
+    backgroundNote: (topic: string) => string;
+    thisStory: string;
     communityTitle: string;
     share: string;
     linkCopied: string;

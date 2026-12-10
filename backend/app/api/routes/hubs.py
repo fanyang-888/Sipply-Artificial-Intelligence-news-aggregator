@@ -40,7 +40,7 @@ from app.models.article import Article
 from app.models.cluster import Cluster
 from app.models.source import Source
 from app.models.signal import SignalTopic
-from app.services.entities import BY_SLUG, ENTITIES, entities_in
+from app.services.entities import BY_SLUG, ENTITIES, story_entities
 from app.signals.topics import evidence_ring
 from app.services.headlines import story_slug, story_title, story_title_zh
 
@@ -310,7 +310,7 @@ def build_topics(db: Session, *, now: datetime) -> list[dict[str, Any]]:
     latest: dict[str, datetime] = {}
     for c in _stories(db):
         seen = _aware(c.last_seen_at)
-        for e in entities_in(c.representative_title):
+        for e in story_entities(c):
             total[e.slug] += 1
             if seen and seen >= since:
                 recent[e.slug] += 1
@@ -336,7 +336,7 @@ def build_topic(db: Session, slug: str, *, now: datetime) -> dict[str, Any] | No
     if entity is None:
         return None
     since = now - timedelta(days=RECENT_DAYS)
-    matched = [c for c in _stories(db) if entity.matches(c.representative_title)]
+    matched = [c for c in _stories(db) if entity in story_entities(c)]
     radar = [
         TopicRadarItem(
             id=str(t.id),
@@ -441,7 +441,7 @@ def build_week(db: Session, key: str) -> dict[str, Any] | None:
     categories = Counter(c.topic_tag or "Other" for c in stories)
     topics: Counter[str] = Counter()
     for c in stories:
-        for e in entities_in(c.representative_title):
+        for e in story_entities(c):
             topics[e.slug] += 1
     summary = _summary(key, stories, _news_source_ids(db))
     return WeekDetail(
@@ -514,7 +514,7 @@ def build_day(db: Session, key: str) -> dict[str, Any] | None:
     ordered = week_headlines(stories, news, len(stories))
     topics: Counter[str] = Counter()
     for c in stories:
-        for e in entities_in(c.representative_title):
+        for e in story_entities(c):
             topics[e.slug] += 1
     return DayDetail(
         **_day_summary(key, stories, news).model_dump(),

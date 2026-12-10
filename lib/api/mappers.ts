@@ -55,6 +55,7 @@ export function apiClusterToCluster(c: ApiCluster): Cluster {
     relatedClusterIds: c.relatedClusterIds,
     topics: c.topics ?? [],
     discussions: c.discussions ?? [],
+    background: (c.background ?? []).map((b) => ({ ...b, title: ls(b.title.en, b.title.zh) })),
   };
 }
 

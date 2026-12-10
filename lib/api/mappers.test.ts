@@ -41,6 +41,24 @@ describe("apiClusterToCluster", () => {
   });
 });
 
+describe("apiClusterToCluster background", () => {
+  it("keeps the earlier stories on the same company, in order", () => {
+    const background = [
+      { slug: "a-1", title: ls("Seed round", "种子轮"), date: "2026-10-03T00:00:00Z", topic: { slug: "anthropic", name: "Anthropic" } },
+      { slug: "b-2", title: ls("Series A"), date: null, topic: { slug: "anthropic", name: "Anthropic" } },
+    ];
+    const mapped = apiClusterToCluster({ ...apiCluster, background });
+    expect(mapped.background?.map((b) => [b.slug, b.title])).toEqual([
+      ["a-1", { en: "Seed round", zh: "种子轮" }],
+      ["b-2", { en: "Series A", zh: "" }],
+    ]);
+  });
+
+  it("is empty for an older API that doesn't send it", () => {
+    expect(apiClusterToCluster(apiCluster).background).toEqual([]);
+  });
+});
+
 describe("archiveRowToCluster", () => {
   const row: ApiArchiveClusterRow = {
     id: "r1",

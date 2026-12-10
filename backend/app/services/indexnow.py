@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.models.story_redirect import StoryRedirect
-from app.services.entities import entities_in
+from app.services.entities import story_entities
 from app.services.headlines import story_slug
 
 logger = logging.getLogger(__name__)
@@ -72,7 +72,7 @@ def changed_urls(db: Session, *, since: datetime, now: datetime, site: str = SIT
     urls += [f"{site}/story/{story_slug(s)}" for s in stories]
     # A story merged into another this run: its old address now redirects, so engines drop the duplicate
     urls += [f"{site}/story/{r.old_slug}" for r in merged_since(db, since=since) if r.old_slug]
-    topics = dict.fromkeys(e.slug for s in stories for e in entities_in(s.representative_title or ""))
+    topics = dict.fromkeys(e.slug for s in stories for e in story_entities(s))
     urls += [f"{site}/topics/{topic}" for topic in topics]
     english = list(dict.fromkeys(urls))
     # Every page has a Chinese twin under /zh (the frontend's app/[lang]); search engines get both

@@ -10,13 +10,14 @@ from sqlalchemy import String, cast, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.mappers import cluster_to_response
-from app.api.schemas import ClusterResponse, format_dt
+from app.api.schemas import BackgroundStory, ClusterResponse, TopicRef, format_dt, localized_bilingual
 from app.cache import cache_get, cache_set
 from app.db import get_db
 from app.models.cluster import Cluster
 from app.models.story_redirect import StoryRedirect
+from app.services.background import earlier_stories
 from app.services.discussions import story_discussions
-from app.services.headlines import story_slug
+from app.services.headlines import story_slug, story_title, story_title_zh
 from app.services.related import related_cluster_ids
 
 router = APIRouter(prefix="/api/clusters", tags=["clusters"])
@@ -139,6 +140,18 @@ _STORY_CACHE_KEY = "ai_tool:story:{id}"
 _STORY_CACHE_TTL = 3600
 
 
+def _background(db: Session, cluster: Cluster) -> list[BackgroundStory]:
+    return [
+        BackgroundStory(
+            slug=story_slug(row),
+            title=localized_bilingual(story_title(row), story_title_zh(row), "Untitled Story"),
+            date=format_dt(row.first_seen_at),
+            topic=TopicRef(slug=entity.slug, name=entity.name),
+        )
+        for row, entity in earlier_stories(db, cluster)
+    ]
+
+
 def _story_response(db: Session, cluster: Cluster) -> JSONResponse:
     from app.api.routes.radar import _signal_out
 
@@ -152,7 +165,7 @@ def _story_response(db: Session, cluster: Cluster) -> JSONResponse:
             related_cluster_ids=cluster.related_ids if cluster.related_ids is not None else related_cluster_ids(db, cluster),
             # What people said about it on HN, Bluesky and other communities (via the Trend Radar)
             discussions=[_signal_out(s) for s in story_discussions(db, cluster.id)],
-        ).model_dump(mode="json")
+        ).model_copy(update={"background": _background(db, cluster)}).model_dump(mode="json")
         cache_set(key, data, ttl=_STORY_CACHE_TTL)
     return JSONResponse(content=data)
 
