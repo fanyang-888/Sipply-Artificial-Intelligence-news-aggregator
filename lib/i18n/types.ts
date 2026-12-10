@@ -258,6 +258,8 @@ export type Translations = {
     tagline: string;
     sectionsAria: string;
     machine: string;
+    /** Before the MCP URL: how to add Sipply to Claude */
+    mcp: string;
   };
   notFound: {
     pageTitle: string;

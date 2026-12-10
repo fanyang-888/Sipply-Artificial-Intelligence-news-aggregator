@@ -61,6 +61,7 @@ async function page(path, { minLinks = 0, linkPrefix = "/story/", ld = [], label
   }
   check(`${label} no double-escaped entities`, !doubleEscaped(body));
   check(`${label} has the site footer`, body.includes("<footer"));
+  check(`${label} footer says how to connect over MCP`, body.includes("/mcp</span>"));
   return body;
 }
 
