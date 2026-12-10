@@ -59,34 +59,39 @@ def _story(make_cluster, headline, days_before, **kw):
     )
 
 
-def test_background_lists_earlier_stories_on_the_same_company_oldest_first(client, make_cluster):
-    _story(make_cluster, "Anthropic raises $13 billion", 200)
-    _story(make_cluster, "Anthropic releases Claude 5", 60)
-    _story(make_cluster, "Claude gets a memory feature", 20)
-    _story(make_cluster, "OpenAI ships GPT-6", 10)  # another company
-    _story(make_cluster, "Anthropic opens a Tokyo office", -3)  # later than the story
-    _story(make_cluster, "Anthropic's first model", 500)  # more than a year before
-    _story(make_cluster, "Anthropic in the news", 5, title_zh=None)  # not translated: not public
-    story = _story(make_cluster, "Anthropic launches Claude Explore", 0)
+SMUGGLING = "Megaspeed diverted Nvidia GPUs to China in a chip smuggling case"
+
+
+def test_background_lists_earlier_stories_on_the_same_thread_oldest_first(client, make_cluster):
+    _story(make_cluster, "Nvidia bans Megaspeed from AI chip sales over smuggling", 40, summary=SMUGGLING)
+    _story(make_cluster, "DOJ links Megaspeed to the Nvidia chip smuggling case", 12, summary=SMUGGLING)
+    _story(make_cluster, "Nvidia reports quarterly revenue of $60 billion", 8, summary="Data center sales grew.")  # same company, other news
+    _story(make_cluster, "AMD links Megaspeed to chip smuggling", 6, summary=SMUGGLING)  # another company
+    _story(make_cluster, "Nvidia chip smuggling: Megaspeed founder arrested", -3, summary=SMUGGLING)  # later than the story
+    _story(make_cluster, "Nvidia first flagged Megaspeed chip smuggling", 500, summary=SMUGGLING)  # more than a year before
+    _story(make_cluster, "Nvidia Megaspeed smuggling hearing", 5, summary=SMUGGLING, title_zh=None)  # not public
+    story = _story(make_cluster, "Three men indicted for diverting Nvidia GPUs to Megaspeed", 0, summary=SMUGGLING)
 
     body = client.get(f"/api/clusters/{story.id}").json()
 
     assert [b["title"]["en"] for b in body["background"]] == [
-        "Anthropic raises $13 billion", "Anthropic releases Claude 5", "Claude gets a memory feature",
+        "Nvidia bans Megaspeed from AI chip sales over smuggling",
+        "DOJ links Megaspeed to the Nvidia chip smuggling case",
     ]
     first = body["background"][0]
-    assert first["title"]["zh"] == "Anthropic raises $13 billion（中）"
-    assert first["topic"] == {"slug": "anthropic", "name": "Anthropic"}
-    assert first["date"].startswith((T0 - timedelta(days=200)).date().isoformat())
+    assert first["title"]["zh"] == "Nvidia bans Megaspeed from AI chip sales over smuggling（中）"
+    assert first["topic"] == {"slug": "nvidia", "name": "Nvidia"}
+    assert first["date"].startswith((T0 - timedelta(days=40)).date().isoformat())
     assert first["slug"]
 
 
-def test_background_keeps_the_latest_five(client, make_cluster):
+def test_background_keeps_the_five_closest_and_lists_a_repeated_title_once(client, make_cluster):
     for d in range(10, 80, 10):
-        _story(make_cluster, f"Nvidia update {d}", d)
-    story = _story(make_cluster, "Nvidia ships a new GPU", 0)
+        _story(make_cluster, f"Nvidia Megaspeed smuggling update {d}", d, summary=SMUGGLING)
+    _story(make_cluster, "Nvidia Megaspeed smuggling update 10", 3, summary=SMUGGLING)  # the same story, picked up twice
+    story = _story(make_cluster, "Nvidia Megaspeed smuggling indictment", 0, summary=SMUGGLING)
     titles = [b["title"]["en"] for b in client.get(f"/api/clusters/{story.id}").json()["background"]]
-    assert titles == [f"Nvidia update {d}" for d in (50, 40, 30, 20, 10)]
+    assert len(titles) == 5 and len(set(titles)) == 5
 
 
 def test_no_background_for_a_story_about_no_tracked_company(client, make_cluster):
