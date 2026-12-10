@@ -159,6 +159,22 @@ export function collectionPageJsonLd(page: {
   };
 }
 
+/** The about page: what the site is, about the publisher. */
+export function aboutPageJsonLd(page: { name: string; description: string; path: string; lang?: Lang }): JsonLd {
+  const lang = page.lang ?? "en";
+  return {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: page.name,
+    description: page.description,
+    url: abs(page.path, lang),
+    inLanguage: LANG_TAG[lang],
+    isPartOf: { "@type": "WebSite", name: SITE_NAME, url: abs("/", lang) },
+    about: { "@id": `${SITE_URL}/#organization` },
+    publisher: PUBLISHER,
+  };
+}
+
 /** A hub index (companies, weeks): a collection whose main entity is its list of hub pages. */
 export function pageListJsonLd(page: {
   name: string;

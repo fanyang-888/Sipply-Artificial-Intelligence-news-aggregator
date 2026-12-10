@@ -109,6 +109,10 @@ async function main() {
   const week = links(weekly, "/weekly/")[0];
   if (week) await page(week, { minLinks: 1, ld: ["BreadcrumbList", "CollectionPage"], label: "week page" });
 
+  const about = await page("/about", { ld: ["AboutPage"], label: "about" });
+  check("about says what Sipply is", about.includes("daily AI news digest"));
+  check("home title names what the site is", title(home).includes("Daily AI News Digest"), title(home));
+
   const daily = await page("/daily", { minLinks: 1, linkPrefix: "/daily/", ld: ["CollectionPage"], label: "daily" });
   const day = links(daily, "/daily/")[0];
   if (day) await page(day, { minLinks: 1, ld: ["BreadcrumbList", "CollectionPage"], label: "day page" });

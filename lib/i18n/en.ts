@@ -8,6 +8,7 @@ export const en: Translations = {
     topics: "Topics",
     weekly: "Weekly",
     byDay: "By day",
+    about: "About",
     searchPlaceholder: "Search archive…",
     searchAria: "Site search",
     mainAria: "Main",
