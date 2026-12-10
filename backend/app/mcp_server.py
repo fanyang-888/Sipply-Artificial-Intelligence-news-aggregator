@@ -9,15 +9,29 @@ no scores, coverage gaps or citation counts.
 from __future__ import annotations
 
 import re
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
+from mcp.types import Icon, ToolAnnotations
+from pydantic import Field
 
 SITE = "https://www.sipply.dev"
 MAX_STORIES = 20
 MAX_TOPICS = 12
 
 Lang = Literal["en", "zh"]
+
+# Argument descriptions: assistants pick and fill tools from these
+LangArg = Annotated[Lang, Field(description='Language of the titles, summaries and links: "en" (English) or "zh" (Simplified Chinese).')]
+
+# The site's own logo (app/icon.svg, app/icon.png); also in server.json for the MCP Registry
+ICONS = [
+    Icon(src=f"{SITE}/icon.svg", mime_type="image/svg+xml", sizes=["any"]),
+    Icon(src=f"{SITE}/icon.png", mime_type="image/png", sizes=["1254x1254"]),
+]
+
+# Every tool only reads Sipply's own published stories
+READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
 
 mcp = MCPServer(
     name="Sipply",
@@ -30,7 +44,8 @@ mcp = MCPServer(
         "trend_radar for topics people are discussing. Link the story url when you use a story."
     ),
     website_url=SITE,
-    version="1.0.0",
+    icons=ICONS,
+    version="1.1.0",
 )
 
 
@@ -135,8 +150,8 @@ def slug_from(story: str) -> str:
 # ── Tools ────────────────────────────────────────────────────────────────────
 
 
-@mcp.tool()
-def today_news(lang: Lang = "en") -> dict[str, Any]:
+@mcp.tool(title="Today's AI news", annotations=READ_ONLY)
+def today_news(lang: LangArg = "en") -> dict[str, Any]:
     """Today's most important AI news on Sipply: the lead story and the other top stories,
     each with a summary, why it matters and a link. lang: "en" or "zh" (Chinese)."""
     digest = load_digest()
@@ -144,8 +159,12 @@ def today_news(lang: Lang = "en") -> dict[str, Any]:
     return {"date": digest.get("date"), "stories": [story_brief(c, lang) for c in stories]}
 
 
-@mcp.tool()
-def search_stories(query: str = "", limit: int = 10, lang: Lang = "en") -> dict[str, Any]:
+@mcp.tool(title="Search AI news stories", annotations=READ_ONLY)
+def search_stories(
+    query: Annotated[str, Field(description='Words to look for in story titles and summaries, e.g. "OpenAI" or "open-source models". Empty for the latest stories.')] = "",
+    limit: Annotated[int, Field(description="How many stories to return, newest first: 1 to 20 (larger values give 20).")] = 10,
+    lang: LangArg = "en",
+) -> dict[str, Any]:
     """Find Sipply stories whose title or summary mentions the query (a company, model, product or
     subject, e.g. "OpenAI" or "open-source models"), newest first. An empty query lists the latest
     stories. limit: 1–20."""
@@ -154,8 +173,11 @@ def search_stories(query: str = "", limit: int = 10, lang: Lang = "en") -> dict[
     return {"query": query, "stories": [archive_brief(r, lang) for r in rows]}
 
 
-@mcp.tool()
-def get_story(story: str, lang: Lang = "en") -> dict[str, Any]:
+@mcp.tool(title="Get one AI news story", annotations=READ_ONLY)
+def get_story(
+    story: Annotated[str, Field(description='The story\'s slug or its Sipply URL, as returned by today_news or search_stories, e.g. "https://www.sipply.dev/story/openai-ships-a-model-1a2b3c4d".')],
+    lang: LangArg = "en",
+) -> dict[str, Any]:
     """One Sipply story in full: summary, key takeaways, why it matters and every source article.
     story: the story's slug or its Sipply URL (from today_news or search_stories)."""
     data = load_story(slug_from(story))
@@ -170,8 +192,11 @@ def get_story(story: str, lang: Lang = "en") -> dict[str, Any]:
     return out
 
 
-@mcp.tool()
-def trend_radar(limit: int = 10, lang: Lang = "en") -> dict[str, Any]:
+@mcp.tool(title="AI Trend Radar", annotations=READ_ONLY)
+def trend_radar(
+    limit: Annotated[int, Field(description="How many topics to return, strongest first: 1 to 12 (larger values give 12).")] = 10,
+    lang: LangArg = "en",
+) -> dict[str, Any]:
     """AI topics people are discussing right now on Hacker News, Bluesky, YouTube, GitHub and in the
     news (Sipply's Trend Radar), strongest first, with whether each is rising and a link to the
     Sipply story when there is one. limit: 1–12."""
