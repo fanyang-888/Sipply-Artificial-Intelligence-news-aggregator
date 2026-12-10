@@ -169,3 +169,25 @@ def test_registry_entry_matches_the_server():
     assert entry["remotes"] == [{"type": "streamable-http", "url": f"{mcp_server.SITE}/mcp"}]
     assert entry["version"] == mcp_server.mcp.version
     assert len(entry["description"]) <= 100  # the registry rejects longer ones
+    assert entry["icons"] == [
+        {"src": i.src, "mimeType": i.mime_type, "sizes": i.sizes} for i in mcp_server.ICONS
+    ]
+
+
+def test_every_tool_is_marked_read_only_and_documents_each_argument(client):
+    """Assistants choose and fill tools from these descriptions."""
+    tools = rpc(client, "tools/list")["result"]["tools"]
+    for tool in tools:
+        assert tool["annotations"]["readOnlyHint"] is True, tool["name"]
+        assert tool["annotations"]["destructiveHint"] is False, tool["name"]
+        assert tool.get("title"), tool["name"]
+        for name, prop in tool["inputSchema"]["properties"].items():
+            assert prop.get("description"), f"{tool['name']}.{name}"
+
+
+def test_the_server_shows_the_sipply_icon(client):
+    init = rpc(client, "initialize", {
+        "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"},
+    })
+    srcs = [i["src"] for i in init["result"]["serverInfo"]["icons"]]
+    assert "https://www.sipply.dev/icon.svg" in srcs
