@@ -23,6 +23,7 @@ export function SiteFooter() {
     { href: "/topics", label: t.nav.topics },
     { href: "/weekly", label: t.nav.weekly },
     { href: "/daily", label: t.nav.byDay },
+    { href: "/about", label: t.nav.about },
   ];
   const link = `${uiMicroLabel} no-underline transition-colors hover:text-foreground`;
 

@@ -8,6 +8,7 @@ export const zh: Translations = {
     topics: "话题",
     weekly: "每周回顾",
     byDay: "按日浏览",
+    about: "关于",
     searchPlaceholder: "搜索资料库…",
     searchAria: "全站搜索",
     mainAria: "主导航",

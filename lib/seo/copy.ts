@@ -2,14 +2,15 @@
 
 import type { Lang } from "@/lib/i18n";
 import { pageAlternates } from "@/lib/i18n/routing";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "@/lib/seo/site";
+import { SITE_DESCRIPTION, SITE_KIND, SITE_NAME } from "@/lib/seo/site";
 
 type Copy = { title: string; description: string };
 
 const SITE: Record<Lang, Copy> = {
-  en: { title: `${SITE_NAME} — ${SITE_TAGLINE}`, description: SITE_DESCRIPTION },
+  // What it is, not the slogan: the words people (and assistants) search with. The slogan stays on the page.
+  en: { title: `${SITE_NAME} — ${SITE_KIND}`, description: SITE_DESCRIPTION },
   zh: {
-    title: `${SITE_NAME} — AI 新闻，轻松一口`,
+    title: `${SITE_NAME} — 每日 AI 新闻摘要`,
     description: "每日 AI 行业简报：汇集 AI 实验室、科技媒体和研究论文的报道，归并成故事、排好顺序，并配上要点和它为什么重要。英文原文与中文译文并列。",
   },
 };
@@ -30,6 +31,10 @@ const SECTIONS = {
   weekly: {
     en: { title: "Weekly recaps", description: "The week's top AI stories, by category and company, every week." },
     zh: { title: "每周回顾", description: "每周最重要的 AI 报道，按分类和公司整理。" },
+  },
+  about: {
+    en: { title: "About Sipply", description: "Sipply is a daily AI news digest: AI news from labs, the tech press and research papers, grouped into stories and summarized in English and Chinese, four times a day." },
+    zh: { title: "关于 Sipply", description: "Sipply 是每日 AI 新闻摘要：汇集 AI 公司、科技媒体和研究论文的报道，归成故事并配上中英文摘要，每天更新 4 次。" },
   },
   daily: {
     en: { title: "AI news by day", description: "Every AI story Sipply covered, one page per day: what happened first, then papers and newsletters." },

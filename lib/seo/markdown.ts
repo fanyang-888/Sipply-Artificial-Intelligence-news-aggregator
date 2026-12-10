@@ -7,7 +7,7 @@
 
 import type { ApiCluster, ApiFeedItem } from "@/lib/api/types";
 import { localePath } from "@/lib/i18n/routing";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, storyPath, storyUrl } from "@/lib/seo/site";
+import { SITE_DESCRIPTION, SITE_KIND, SITE_NAME, SITE_TAGLINE, SITE_URL, storyPath, storyUrl } from "@/lib/seo/site";
 
 function flat(text: string | null | undefined): string {
   return (text ?? "").replace(/\s+/g, " ").trim();
@@ -70,7 +70,7 @@ export function llmsFullTxt(items: ApiFeedItem[], now: Date = new Date()): strin
     .reduce((a, b) => Math.max(a, b), Number.NEGATIVE_INFINITY);
   const asOf = Number.isFinite(newest) ? new Date(newest) : now;
   const lines = [
-    `# ${SITE_NAME} — ${SITE_TAGLINE}`,
+    `# ${SITE_NAME} — ${SITE_KIND}`,
     "",
     `> ${SITE_DESCRIPTION}`,
     "",

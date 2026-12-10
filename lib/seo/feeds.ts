@@ -6,7 +6,7 @@
 
 import type { ApiFeedItem } from "@/lib/api/types";
 import { localePath } from "@/lib/i18n/routing";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, storyPath, storyUrl } from "@/lib/seo/site";
+import { SITE_DESCRIPTION, SITE_KIND, SITE_NAME, SITE_URL, storyPath, storyUrl } from "@/lib/seo/site";
 
 /** Google News sitemaps list articles published in the last two days. */
 const NEWS_WINDOW_MS = 48 * 3_600_000;
@@ -51,7 +51,7 @@ export function buildRss(items: ApiFeedItem[], now: Date = new Date()): string {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     "  <channel>",
-    `    <title>${xml(`${SITE_NAME}: ${SITE_TAGLINE}`)}</title>`,
+    `    <title>${xml(`${SITE_NAME}: ${SITE_KIND}`)}</title>`,
     `    <link>${SITE_URL}/</link>`,
     `    <description>${xml(SITE_DESCRIPTION)}</description>`,
     "    <language>en</language>",

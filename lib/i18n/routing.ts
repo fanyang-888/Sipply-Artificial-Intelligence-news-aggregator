@@ -10,7 +10,7 @@ export const LANGS: readonly Lang[] = ["en", "zh"];
 
 /** Pages that exist in both languages (also the pages subscribers reach from emails). Keep in
  * step with HEAD_SCRIPT in components/layout/root-document.tsx. */
-const LOCALIZABLE = /^\/(?:$|(?:story|archive|radar|topics|weekly|daily|unsubscribe|subscribe\/confirm)(?:\/|$))/;
+const LOCALIZABLE = /^\/(?:$|(?:story|archive|radar|topics|weekly|daily|about|unsubscribe|subscribe\/confirm)(?:\/|$))/;
 
 export function isLocalizable(path: string): boolean {
   return LOCALIZABLE.test(path);

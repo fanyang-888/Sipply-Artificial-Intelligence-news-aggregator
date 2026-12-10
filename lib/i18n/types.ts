@@ -12,6 +12,7 @@ export type Translations = {
     topics: string;
     weekly: string;
     byDay: string;
+    about: string;
     searchPlaceholder: string;
     searchAria: string;
     mainAria: string;

@@ -89,7 +89,8 @@ describe("serializeJsonLd", () => {
 describe("buildLlmsTxt", () => {
   it("links the main pages and today's stories", () => {
     const txt = buildLlmsTxt({ date: "", featured: cluster("f", "Featured"), topClusters: [cluster("t1", "Second")] });
-    expect(txt.startsWith("# Sipply — Sip AI News Simply\n\n> ")).toBe(true);
+    expect(txt.startsWith("# Sipply — Daily AI News Digest\n\n> ")).toBe(true);
+    expect(txt).toContain("- [About](https://www.sipply.dev/about)");
     expect(txt).toContain("- [Daily Digest](https://www.sipply.dev/)");
     expect(txt).toContain("- [Trend Radar](https://www.sipply.dev/radar)");
     expect(txt).toContain("- [Featured](https://www.sipply.dev/cluster/f): A summary.");

@@ -7,6 +7,7 @@ describe("language in the URL", () => {
     expect(localePath("/story/replit-drops-anthropic-ac94574a", "zh")).toBe("/zh/story/replit-drops-anthropic-ac94574a");
     expect(localePath("/archive?q=gpt&topic=models", "zh")).toBe("/zh/archive?q=gpt&topic=models");
     expect(localePath("/?ref=x", "zh")).toBe("/zh?ref=x");
+    expect(localePath("/about", "zh")).toBe("/zh/about");
     expect(localePath("/radar", "en")).toBe("/radar");
   });
 

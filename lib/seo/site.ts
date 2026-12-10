@@ -6,6 +6,9 @@ export const SITE_NAME = "Sipply";
 /** The brand line, kept in English everywhere (it is the name's own pun: sip · supply · simply). */
 export const SITE_TAGLINE = "Sip AI News Simply";
 
+/** What the site is, in the words people search with: the <title> of the home page, llms.txt and the feed. */
+export const SITE_KIND = "Daily AI News Digest";
+
 export const SITE_DESCRIPTION =
   "A daily AI-industry digest: reporting from AI labs, tech press and research feeds, grouped into stories, ranked, and summarized with key takeaways and why each one matters.";
 
