@@ -156,3 +156,16 @@ def test_story_loads_by_slug_and_hides_untranslated(db, real_session, make_clust
     make_cluster(title="Draft", title_zh=None, slug="draft-cccc3333")
     assert mcp_server.load_story("gemini-update-bbbb2222")["title"]["en"] == "Gemini update"
     assert mcp_server.load_story("draft-cccc3333") is None
+
+
+# ── The official MCP Registry entry (server.json at the repo root) ───────────
+
+
+def test_registry_entry_matches_the_server():
+    """server.json is what `mcp-publisher publish` sends; it must name this server's URL and version."""
+    from pathlib import Path
+
+    entry = json.loads((Path(__file__).resolve().parents[2] / "server.json").read_text())
+    assert entry["remotes"] == [{"type": "streamable-http", "url": f"{mcp_server.SITE}/mcp"}]
+    assert entry["version"] == mcp_server.mcp.version
+    assert len(entry["description"]) <= 100  # the registry rejects longer ones
