@@ -15,7 +15,7 @@ from app.api.schemas import (
     localized_bilingual,
 )
 from app.models.cluster import Cluster
-from app.services.entities import entities_in
+from app.services.entities import story_entities
 from app.services.headlines import story_slug, story_title, story_title_zh
 from app.services.text_clean import clean_title
 
@@ -74,7 +74,7 @@ def cluster_to_response(
 
     return ClusterResponse(
         id=str(cluster.id),
-        topics=[TopicRef(slug=e.slug, name=e.name) for e in entities_in(cluster.representative_title or "")],
+        topics=[TopicRef(slug=e.slug, name=e.name) for e in story_entities(cluster)],
         clusterType=cluster.type or "event",
         slug=story_slug(cluster),
         title=localized_bilingual(story_title(cluster), story_title_zh(cluster), "Untitled Story"),

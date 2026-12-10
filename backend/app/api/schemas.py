@@ -86,6 +86,15 @@ class TopicRef(BaseModel):
     name: str
 
 
+class BackgroundStory(BaseModel):
+    """An earlier Sipply story on the same company (app/services/background.py)."""
+
+    slug: str
+    title: LocalizedStr
+    date: str | None
+    topic: TopicRef
+
+
 class ClusterResponse(BaseModel):
     id: str
     # Permanent URL key: /story/<slug>
@@ -114,6 +123,8 @@ class ClusterResponse(BaseModel):
     topics: list[TopicRef] = []
     # Community posts about this story (detail endpoint only; app/services/discussions.py)
     discussions: list[RadarSignal] = []
+    # Earlier stories on the same company, oldest first (detail endpoint only)
+    background: list[BackgroundStory] = []
 
 
 class DigestResponse(BaseModel):

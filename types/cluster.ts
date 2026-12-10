@@ -38,4 +38,6 @@ export type Cluster = {
   topics?: { slug: string; name: string }[];
   /** Community posts about this story (Hacker News, Bluesky…), from the Trend Radar. */
   discussions?: ApiRadarSignal[];
+  /** Earlier Sipply stories on the same company, oldest first. */
+  background?: { slug: string; title: LocalizedString; date: string | null; topic: { slug: string; name: string } }[];
 };
