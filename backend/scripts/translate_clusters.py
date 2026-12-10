@@ -81,11 +81,11 @@ def apply_translation(cluster, data: dict) -> None:
     cluster.representative_title_zh = (data.get("title_zh") or "").strip() or None
     cluster.headline_zh = valid_headline(data.get("headline_zh")) if getattr(cluster, "headline", None) else None
     cluster.summary_zh = (data.get("summary_zh") or "").strip() or None
-    cluster.takeaways_zh = data.get("takeaways_zh") or []
-    cluster.why_it_matters_zh = (data.get("why_it_matters_zh") or "").strip() or None
-    cluster.why_it_matters_pm_zh = (data.get("why_it_matters_pm_zh") or "").strip() or None
-    cluster.why_it_matters_dev_zh = (data.get("why_it_matters_dev_zh") or "").strip() or None
-    cluster.why_it_matters_students_zh = (data.get("why_it_matters_students_zh") or "").strip() or None
+    # A field left empty in English (nothing specific to say) stays empty in Chinese
+    cluster.takeaways_zh = (data.get("takeaways_zh") or [])[: len(getattr(cluster, "takeaways", None) or [])]
+    for field in ("why_it_matters", "why_it_matters_pm", "why_it_matters_dev", "why_it_matters_students"):
+        zh = (data.get(f"{field}_zh") or "").strip() or None
+        setattr(cluster, f"{field}_zh", zh if (getattr(cluster, field, None) or "").strip() else None)
     cluster.translated_at = datetime.now(timezone.utc)
 
 
