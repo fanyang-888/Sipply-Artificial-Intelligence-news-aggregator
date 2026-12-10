@@ -202,6 +202,8 @@ AI assistants and search engines should be able to read, find and cite Sipply:
   claude mcp add --transport http sipply https://www.sipply.dev/mcp
   ```
 
+  It is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.fanyang-888/sipply) as `io.github.fanyang-888/sipply`, from [`server.json`](server.json). After changing the tools or the URL, raise `version` in both `server.json` and `backend/app/mcp_server.py` (a test keeps them equal), then from the repo root run `mcp-publisher login github` and `mcp-publisher publish` ([mcp-publisher](https://github.com/modelcontextprotocol/registry/releases)).
+
 ---
 
 ## Operations and quality

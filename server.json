@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.fanyang-888/sipply",
+  "title": "Sipply — AI news",
+  "description": "Daily AI news stories from many sources, with summaries, sources and a Trend Radar. EN/ZH.",
+  "websiteUrl": "https://www.sipply.dev",
+  "repository": {
+    "url": "https://github.com/fanyang-888/Sipply-Artificial-Intelligence-news-aggregator",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    { "type": "streamable-http", "url": "https://www.sipply.dev/mcp" }
+  ]
+}
