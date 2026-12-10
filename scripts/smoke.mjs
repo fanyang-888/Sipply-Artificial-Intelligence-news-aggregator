@@ -178,6 +178,7 @@ async function main() {
   const robots = await get("/robots.txt");
   check("robots.txt points to the sitemap", robots.status === 200 && robots.body.includes("Sitemap:"));
   check("robots.txt points to the news sitemap", robots.body.includes("/news-sitemap.xml"));
+  check("robots.txt keeps crawlers off ?_rsc= data", robots.body.includes("Disallow: /*?_rsc="));
 
   const full = await get("/llms-full.txt");
   check("llms-full.txt has the newest stories in full", full.status === 200 && full.body.startsWith("# Sipply") && (full.body.match(/^## /gm) || []).length >= 10);
