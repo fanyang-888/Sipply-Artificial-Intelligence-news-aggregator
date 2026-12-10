@@ -15,7 +15,15 @@ const AI_CRAWLERS = [
   "Applebot-Extended",
 ];
 
-const PRIVATE = ["/admin", "/api/"];
+const PRIVATE = [
+  "/admin",
+  "/api/",
+  // Next.js's in-app navigation data for a page (?_rsc=…), not a page: in Search Console it was
+  // 71% of Googlebot's requests and HTML 11%, while 6,400 pages waited to be crawled. Every page
+  // is server-rendered HTML (ADR 11), so a crawler loses nothing.
+  "/*?_rsc=",
+  "/*&_rsc=",
+];
 
 export default function robots(): MetadataRoute.Robots {
   return {
