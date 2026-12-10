@@ -78,7 +78,7 @@ function sections(lang: Lang): Section[] {
       },
       {
         title: "谁做的",
-        body: <>Sipply 是一个独立的个人项目，不隶属于任何新闻机构，代码公开在 {link(REPO, "GitHub")}。</>,
+        body: <>Sipply 是 Fan Yang 的独立个人项目，不隶属于任何新闻机构，代码公开在 {link(REPO, "GitHub")}。</>,
       },
     ];
   }
@@ -125,7 +125,7 @@ function sections(lang: Lang): Section[] {
     },
     {
       title: "Who makes it",
-      body: <>Sipply is an independent personal project, not part of any news organization. Its code is public on {link(REPO, "GitHub")}.</>,
+      body: <>Sipply is an independent personal project by Fan Yang, not part of any news organization. Its code is public on {link(REPO, "GitHub")}.</>,
     },
   ];
 }
