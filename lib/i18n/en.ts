@@ -275,6 +275,7 @@ export const en: Translations = {
     tagline: "Daily AI intelligence: the day's AI news, grouped into stories, ranked, and explained.",
     sectionsAria: "Sections",
     machine: "For AI assistants and crawlers",
+    mcp: "Use Sipply in Claude: add a custom connector with the URL",
   },
   notFound: {
     pageTitle: "Page not found",

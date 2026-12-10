@@ -269,6 +269,7 @@ export const zh: Translations = {
     tagline: "每日 AI 情报：当天的 AI 新闻，归成故事、排好顺序、讲清为什么重要。",
     sectionsAria: "站内板块",
     machine: "给 AI 助手和爬虫",
+    mcp: "在 Claude 里用 Sipply：添加自定义连接器，地址填",
   },
   notFound: {
     pageTitle: "页面不存在",
