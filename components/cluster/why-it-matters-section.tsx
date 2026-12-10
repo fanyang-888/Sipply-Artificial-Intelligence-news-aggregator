@@ -60,7 +60,8 @@ export function WhyItMattersSection({
         <div
           className={`sp-glass p-6 sm:p-7 ${showOverview ? "mt-7" : "mt-3"}`}
         >
-          <RoleSwitch />
+          {/* Choosing between readers only helps when there are at least two */}
+          {roles.length > 1 && <RoleSwitch roles={roles} />}
 
           {role ? (
             <>
