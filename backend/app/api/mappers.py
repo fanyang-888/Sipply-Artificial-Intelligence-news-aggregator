@@ -11,7 +11,6 @@ from app.api.schemas import (
     TopicRef,
     format_dt,
     freshness_label,
-    localized,
     localized_bilingual,
 )
 from app.models.cluster import Cluster
@@ -36,9 +35,9 @@ def cluster_to_response(
 
     # Audience blocks
     audience = AudienceBlocks(
-        pm=localized_bilingual(cluster.why_it_matters_pm, getattr(cluster, "why_it_matters_pm_zh", None), "See cluster summary for context."),
-        developer=localized_bilingual(cluster.why_it_matters_dev, getattr(cluster, "why_it_matters_dev_zh", None), "See cluster summary for context."),
-        studentJobSeeker=localized_bilingual(cluster.why_it_matters_students, getattr(cluster, "why_it_matters_students_zh", None), "See cluster summary for context."),
+        pm=localized_bilingual(cluster.why_it_matters_pm, getattr(cluster, "why_it_matters_pm_zh", None)),
+        developer=localized_bilingual(cluster.why_it_matters_dev, getattr(cluster, "why_it_matters_dev_zh", None)),
+        studentJobSeeker=localized_bilingual(cluster.why_it_matters_students, getattr(cluster, "why_it_matters_students_zh", None)),
     )
 
     takeaways_zh: list[str] = getattr(cluster, "takeaways_zh", None) or []
@@ -46,8 +45,6 @@ def cluster_to_response(
     for i, t in enumerate(takeaways_raw):
         zh_t = takeaways_zh[i] if i < len(takeaways_zh) else None
         bilingual_takeaways.append(localized_bilingual(t, zh_t))
-    while len(bilingual_takeaways) < 3:
-        bilingual_takeaways.append(localized(""))
 
     article_ids = [str(a.id) for a in (cluster.articles or [])]
 
