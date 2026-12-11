@@ -23,6 +23,12 @@ class FakeRedis:
     def expire(self, key, seconds):
         self.ttl[key] = seconds
 
+    def hexists(self, key, field):
+        return field in self.hashes.get(key, {})
+
+    def hlen(self, key):
+        return len(self.hashes.get(key, {}))
+
     def hgetall(self, key):
         return {k: str(v) for k, v in self.hashes.get(key, {}).items()}
 
@@ -95,3 +101,34 @@ def test_the_site_and_the_api_know_the_same_crawlers():
     kinds = set(re.findall(r'"([a-z-]+)"', kinds_block))
     assert names == crawlers.CRAWLERS
     assert kinds == crawlers.PAGE_KINDS
+
+
+def test_other_bots_are_listed_by_the_name_they_give(monkeypatch):
+    redis = FakeRedis()
+    monkeypatch.setattr("app.cache._get_client", lambda: redis)
+    _at(monkeypatch, "2026-12-11")
+    client = TestClient(app)
+    for label in ("semrushbot", "semrushbot", "ahrefsbot", "Not a name!"):
+        client.post("/api/crawler-hits", json={"bot": "other-bot", "kind": "story", "label": label})
+    client.post("/api/crawler-hits", json={"bot": "gptbot", "kind": "story", "label": "ignored"})
+    assert redis.hashes["crawl:other:2026-12-11"] == {"semrushbot": 2, "ahrefsbot": 1}
+
+    app.dependency_overrides[get_current_user] = lambda: "admin"
+    try:
+        out = TestClient(app).get("/api/admin/crawlers?days=1").json()
+    finally:
+        app.dependency_overrides.clear()
+    other = next(s for s in out if s["bot"] == "other-bot")
+    assert other["total"] == 4
+    assert other["names"] == {"semrushbot": 2, "ahrefsbot": 1}
+
+
+def test_a_days_other_names_are_capped(monkeypatch):
+    redis = FakeRedis()
+    monkeypatch.setattr("app.cache._get_client", lambda: redis)
+    monkeypatch.setattr(crawlers, "OTHER_NAMES_PER_DAY", 2)
+    _at(monkeypatch, "2026-12-11")
+    client = TestClient(app)
+    for label in ("abot", "bbot", "cbot", "abot"):
+        client.post("/api/crawler-hits", json={"bot": "other-bot", "kind": "story", "label": label})
+    assert redis.hashes["crawl:other:2026-12-11"] == {"abot": 2, "bbot": 1}

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextFetchEvent, NextRequest } from "next/server";
-import { crawlerName, pageKind } from "@/lib/analytics/crawlers";
+import { crawlerName, otherCrawlerLabel, pageKind } from "@/lib/analytics/crawlers";
 
 const SESSION_COOKIE = "admin_session";
 
@@ -44,7 +44,8 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://
 
 /** Count a crawler's visit after the response is sent; never delays or fails the page. */
 function countCrawler(request: NextRequest, event: NextFetchEvent) {
-  const bot = crawlerName(request.headers.get("user-agent"));
+  const ua = request.headers.get("user-agent");
+  const bot = crawlerName(ua);
   const { pathname } = request.nextUrl;
   // Pages are fetched; the MCP endpoint is called with POST
   if (!bot || (!["GET", "HEAD"].includes(request.method) && pathname !== "/mcp")) return;
@@ -52,7 +53,11 @@ function countCrawler(request: NextRequest, event: NextFetchEvent) {
     fetch(`${API_BASE}/api/crawler-hits`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ bot, kind: pageKind(pathname) }),
+      body: JSON.stringify({
+        bot,
+        kind: pageKind(pathname),
+        ...(bot === "other-bot" && { label: otherCrawlerLabel(ua) }),
+      }),
       signal: AbortSignal.timeout(3000),
     }).catch(() => undefined),
   );

@@ -63,3 +63,23 @@ def update_source_poll_state(
     if etag is not None:
         row.etag = etag
     db.commit()
+
+
+def retire_switched_off_sources(db: Session, configs: list[TrustedSourceConfig]) -> list[str]:
+    """Mark sources inactive that the YAML switched off, and the dev "Seed: …" rows.
+
+    Ingestion only upserts the active sources, so a source switched off in the YAML kept
+    ``is_active = true`` in the database and the admin still showed it as active.
+    Returns the names changed.
+    """
+    off = {c.slug for c in configs if not c.is_active}
+    rows = db.execute(
+        select(Source).where(Source.is_active.is_(True)).where(
+            Source.slug.in_(off) | Source.name.startswith("Seed: ")
+        )
+    ).scalars().all()
+    for row in rows:
+        row.is_active = False
+        logger.info("source switched off slug=%s name=%r", row.slug, row.name)
+    db.flush()
+    return [r.name for r in rows]

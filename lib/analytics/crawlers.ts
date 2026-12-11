@@ -39,6 +39,15 @@ export function crawlerName(userAgent: string | null | undefined): string | null
   return null;
 }
 
+/**
+ * For a crawler not in the list: the name it gives itself ("SemrushBot", "AhrefsBot"),
+ * lowercased, so the admin can see who the "other bots" are. Null if none can be read.
+ */
+export function otherCrawlerLabel(userAgent: string | null | undefined): string | null {
+  const m = userAgent?.match(/([A-Za-z][\w.-]{0,30}?(?:bot|crawler|spider|slurp))(?=[\/;\s)+,]|$)/i);
+  return m ? m[1].toLowerCase().slice(0, 40) : null;
+}
+
 export const PAGE_KINDS = [
   "home", "story", "story-md", "topic", "daily", "weekly", "archive", "radar", "about",
   "sitemap", "robots", "llms", "feed", "mcp", "other",
