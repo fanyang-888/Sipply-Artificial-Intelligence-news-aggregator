@@ -10,6 +10,7 @@ type CrawlerStats = {
   by_kind: Record<string, number>;
   daily: { date: string; count: number }[];
   last_seen: string | null;
+  names?: Record<string, number>;
 };
 
 const PERIODS = [7, 30, 90] as const;
@@ -49,6 +50,7 @@ const L = {
     groups: { ai: "AI crawlers", search: "Search engines", other: "Other" },
     cols: { bot: "Crawler", total: "Visits", last: "Last seen", trend: "Per day", kinds: "What it read" },
     days: (d: number) => `${d} days`,
+    who: "Who:",
   },
   zh: {
     title: "爬虫访问",
@@ -60,6 +62,7 @@ const L = {
     groups: { ai: "AI 爬虫", search: "搜索引擎", other: "其他" },
     cols: { bot: "爬虫", total: "访问", last: "最近一次", trend: "每天", kinds: "读了什么" },
     days: (d: number) => `${d} 天`,
+    who: "是谁：",
   },
 } as const;
 
@@ -165,6 +168,14 @@ export function CrawlersClient() {
                         .sort((a, b) => b[1] - a[1])
                         .map(([k, n]) => `${k} ${n}`)
                         .join(" · ")}
+                      {r.names && Object.keys(r.names).length > 0 && (
+                        <p className="mt-1.5 text-foreground">
+                          {t.who}{" "}
+                          {Object.entries(r.names)
+                            .map(([k, n]) => `${k} ${n}`)
+                            .join(" · ")}
+                        </p>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crawlerName, pageKind } from "./crawlers";
+import { crawlerName, otherCrawlerLabel, pageKind } from "./crawlers";
 
 describe("crawlerName", () => {
   it.each([
@@ -41,5 +41,21 @@ describe("pageKind", () => {
     ["/zhongwen", "other"],
   ])("%s → %s", (path, kind) => {
     expect(pageKind(path)).toBe(kind);
+  });
+});
+
+describe("otherCrawlerLabel", () => {
+  it.each([
+    ["Mozilla/5.0 (compatible; SemrushBot/7~bl; +http://www.semrush.com/bot.html)", "semrushbot"],
+    ["Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)", "ahrefsbot"],
+    ["Mozilla/5.0 (compatible; MJ12bot/v1.4.8; http://mj12bot.com/)", "mj12bot"],
+    ["Mozilla/5.0 (compatible; DataForSeoBot/1.0; +https://dataforseo.com/dataforseo-bot)", "dataforseobot"],
+    ["serpstatbot/2.1 (advanced backlink tracking bot)", "serpstatbot"],
+  ])("%s → %s", (ua, label) => {
+    expect(otherCrawlerLabel(ua)).toBe(label);
+  });
+
+  it("is null when no name can be read", () => {
+    expect(otherCrawlerLabel("Mozilla/5.0 (X11; Linux x86_64) Chrome/120")).toBeNull();
   });
 });

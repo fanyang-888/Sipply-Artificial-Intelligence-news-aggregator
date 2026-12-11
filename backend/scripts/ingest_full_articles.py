@@ -34,7 +34,11 @@ from app.services.article_ingest import (
     normalized_from_candidate_fetch,
     persist_fetched_article,
 )
-from app.services.source_sync import update_source_poll_state, upsert_source_from_trusted_config
+from app.services.source_sync import (
+    retire_switched_off_sources,
+    update_source_poll_state,
+    upsert_source_from_trusted_config,
+)
 from app.source_catalog.loader import load_trusted_sources
 
 # Per-source hard wall-clock timeout (seconds). Override via PER_SOURCE_TIMEOUT_SECONDS env var.
@@ -54,6 +58,10 @@ async def _run(
         with session_scope() as db:
             n = force_reset_ingest_url_failures(db)
         logger.warning("ingest --force-retry-failures cleared ingest_url_states rows=%s", n)
+
+    if not dry_run:
+        with session_scope() as db:
+            retire_switched_off_sources(db, load_trusted_sources(include_inactive=True))
 
     configs = load_trusted_sources()
     if slug:

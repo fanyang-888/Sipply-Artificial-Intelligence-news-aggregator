@@ -14,6 +14,7 @@ which sets ``sources.slug`` and aligns rows with YAML. Seed rows keep ``slug=NUL
 from __future__ import annotations
 
 import logging
+import os
 
 from sqlalchemy import select
 
@@ -45,8 +46,10 @@ _SEED_SOURCES: tuple[dict[str, object], ...] = (
 
 
 def seed_sources() -> int:
-    """Returns number of rows inserted."""
+    """Returns number of rows inserted. Nothing in production: the example rows are for development."""
     configure_logging()
+    if os.getenv("APP_ENV", "development") == "production":
+        return 0
     inserted = 0
     with session_scope() as db:
         for row in _SEED_SOURCES:

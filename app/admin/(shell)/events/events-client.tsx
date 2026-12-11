@@ -6,13 +6,14 @@ import { useI18n } from "@/lib/i18n";
 
 type EventStats = {
   type: string;
-  top_entities: { entity_id: string; count: number }[];
+  top_entities: { entity_id: string; count: number; title?: string; slug?: string }[];
   daily_totals: { date: string; count: number }[];
 };
 
 type ProductMetrics = {
   weekly_engaged_readers: number;
   returning_readers: number;
+  single_read_devices: number;
   total_read_events_7d: number;
   daily_active: { date: string; devices: number }[];
 };
@@ -26,9 +27,10 @@ const L = {
     noData: "No data yet",
     noEvents: "No event data returned.",
     times: "times",
-    top3: "Top entities",
+    top3: "Most viewed",
     nsmTitle: "North Star — Weekly Engaged Readers",
-    nsmSubtitle: "Distinct devices that read a story · last 7 days",
+    nsmSubtitle: "Devices that read 2+ stories or came back on another day · last 7 days",
+    singleRead: "One read only (mostly automated)",
     wer: "Engaged readers",
     returning: "Returning (2+ days)",
     totalReads: "Story reads",
@@ -42,9 +44,10 @@ const L = {
     noData: "暂无数据",
     noEvents: "暂无事件数据。",
     times: "次",
-    top3: "Top 实体",
+    top3: "浏览最多",
     nsmTitle: "北极星 — 周活跃读者",
-    nsmSubtitle: "读过故事的去重设备 · 最近 7 天",
+    nsmSubtitle: "读了 2 篇以上，或隔天又来的设备 · 最近 7 天",
+    singleRead: "只读过一次（多半是程序）",
     wer: "活跃读者",
     returning: "回访 (2+ 天)",
     totalReads: "阅读次数",
@@ -93,7 +96,7 @@ function MiniBarChart({ daily }: { daily: { date: string; count: number }[] }) {
 }
 
 function EventCard({ stat, t }: { stat: EventStats; t: typeof L[keyof typeof L] }) {
-  const top3 = stat.top_entities.slice(0, 3);
+  const top3 = stat.top_entities.slice(0, 10);
   const allZero = stat.daily_totals.every((d) => d.count === 0) && top3.every((e) => e.count === 0);
 
   return (
@@ -125,9 +128,21 @@ function EventCard({ stat, t }: { stat: EventStats; t: typeof L[keyof typeof L] 
               <div className="space-y-1">
                 {top3.map((e) => (
                   <div key={e.entity_id} className="flex items-center justify-between gap-2">
-                    <span className="truncate font-mono text-xs [color:var(--text-soft)]">
-                      {e.entity_id.length > 12 ? `${e.entity_id.slice(0, 12)}…` : e.entity_id}
-                    </span>
+                    {e.title ? (
+                      <a
+                        href={`/story/${e.slug ?? e.entity_id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={e.title}
+                        className="truncate text-xs [color:var(--text-soft)] hover:text-foreground hover:underline"
+                      >
+                        {e.title}
+                      </a>
+                    ) : (
+                      <span className="truncate font-mono text-xs [color:var(--text-soft)]">
+                        {e.entity_id.length > 12 ? `${e.entity_id.slice(0, 12)}…` : e.entity_id}
+                      </span>
+                    )}
                     <span className="shrink-0 text-xs [color:var(--text-muted)]">
                       {e.count} {t.times}
                     </span>
@@ -147,12 +162,13 @@ function MetricsPanel({ m, t }: { m: ProductMetrics; t: typeof L[keyof typeof L]
     { value: m.weekly_engaged_readers, label: t.wer },
     { value: m.returning_readers, label: t.returning },
     { value: m.total_read_events_7d, label: t.totalReads },
+    { value: m.single_read_devices, label: t.singleRead },
   ];
   return (
     <div className="mb-8 sp-glass p-5">
       <p className="text-sm font-medium text-foreground">{t.nsmTitle}</p>
       <p className="mt-0.5 text-[11px] [color:var(--text-muted)]">{t.nsmSubtitle}</p>
-      <div className="mt-4 grid grid-cols-3 gap-4">
+      <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label}>
             <p
