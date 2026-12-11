@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.routes.crawlers import CrawlerStats, crawler_stats
 from app.auth import get_current_user
 from app.db import get_db
 from app.models.article import Article
@@ -262,6 +263,26 @@ def get_event_stats(
     except Exception as exc:
         logger.warning("get_event_stats error: %s", exc)
     return results
+
+
+# ---------------------------------------------------------------------------
+# Crawler visits
+# ---------------------------------------------------------------------------
+
+@router.get("/crawlers")
+def get_crawler_stats(
+    days: int = Query(30, ge=1, le=90),
+    _user: str = Depends(get_current_user),
+) -> list[CrawlerStats]:
+    """Visits per search-engine / AI crawler over the last ``days`` days (see routes/crawlers.py)."""
+    try:
+        from app.cache import _get_client
+
+        client = _get_client()
+        return [] if client is None else crawler_stats(client, days)
+    except Exception as exc:
+        logger.warning("get_crawler_stats error: %s", exc)
+        return []
 
 
 # ---------------------------------------------------------------------------

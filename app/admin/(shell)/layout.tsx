@@ -15,6 +15,7 @@ const NAV = [
   { href: "/admin/events",        en: "Events",     zh: "事件统计", icon: "◷" },
   { href: "/admin/gaps",          en: "Content gaps", zh: "内容缺口", icon: "◌" },
   { href: "/admin/ai-citations",  en: "AI citations", zh: "AI 引用",  icon: "❝" },
+  { href: "/admin/crawlers",      en: "Crawlers",   zh: "爬虫访问", icon: "⌁" },
 ];
 
 /** The admin shell in the site's language: a quiet sidebar panel, mono nav labels, the theme's colours. */
