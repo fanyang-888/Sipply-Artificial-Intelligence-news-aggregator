@@ -87,3 +87,11 @@ def test_an_unknown_assistant_name_is_dropped(monkeypatch):
         body = {"type": "ai_referral", "entity_id": name}
         assert client.post("/api/events", json=body, headers={"User-Agent": CHROME}).status_code == 204
     assert added == []
+
+
+def test_an_event_keeps_the_browsers_user_agent(monkeypatch):
+    added = _capture_rows(monkeypatch)
+    client = TestClient(app)
+    body = {"type": "cluster_viewed", "entity_id": "abc", "device_id": "d1"}
+    client.post("/api/events", json=body, headers={"User-Agent": CHROME + "x" * 400})
+    assert added[0].user_agent == (CHROME + "x" * 400)[:300]

@@ -14,6 +14,7 @@ type ProductMetrics = {
   weekly_engaged_readers: number;
   returning_readers: number;
   single_read_devices: number;
+  single_read_agents?: { user_agent: string; devices: number }[];
   total_read_events_7d: number;
   daily_active: { date: string; devices: number }[];
 };
@@ -31,6 +32,8 @@ const L = {
     nsmTitle: "North Star — Weekly Engaged Readers",
     nsmSubtitle: "Devices that read 2+ stories or came back on another day · last 7 days",
     singleRead: "One read only (mostly automated)",
+    agentsTitle: "What the one-read devices are (browser user agents, since 2026-12-12)",
+    devices: "devices",
     wer: "Engaged readers",
     returning: "Returning (2+ days)",
     totalReads: "Story reads",
@@ -48,6 +51,8 @@ const L = {
     nsmTitle: "北极星 — 周活跃读者",
     nsmSubtitle: "读了 2 篇以上，或隔天又来的设备 · 最近 7 天",
     singleRead: "只读过一次（多半是程序）",
+    agentsTitle: "只读一次的设备是什么（浏览器标识，2026-12-12 起记录）",
+    devices: "台",
     wer: "活跃读者",
     returning: "回访 (2+ 天)",
     totalReads: "阅读次数",
@@ -180,6 +185,21 @@ function MetricsPanel({ m, t }: { m: ProductMetrics; t: typeof L[keyof typeof L]
           </div>
         ))}
       </div>
+      {m.single_read_agents && m.single_read_agents.length > 0 && (
+        <div className="mt-5 border-t pt-4 [border-color:var(--panel-divider)]">
+          <p className="mb-2 text-[11px] [color:var(--text-muted)]">{t.agentsTitle}</p>
+          <ul className="space-y-1">
+            {m.single_read_agents.map((a) => (
+              <li key={a.user_agent} className="flex justify-between gap-4 text-xs">
+                <span className="break-all font-mono [color:var(--text-soft)]">{a.user_agent}</span>
+                <span className="shrink-0 tabular-nums [color:var(--text-muted)]">
+                  {a.devices} {t.devices}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
