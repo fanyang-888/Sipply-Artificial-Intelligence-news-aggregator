@@ -23,15 +23,15 @@ def admin(db):
         app.dependency_overrides.clear()
 
 
-def _read(db, device, story="s", days_ago=0):
-    db.add(Event(device_id=device, type="cluster_viewed", entity_id=story,
+def _read(db, device, story="s", days_ago=0, ua=None):
+    db.add(Event(device_id=device, type="cluster_viewed", entity_id=story, user_agent=ua,
                  created_at=datetime.now(timezone.utc) - timedelta(days=days_ago, minutes=5)))
 
 
 def test_engaged_readers_read_twice_or_came_back(db, admin):
     for i in range(5):
-        _read(db, f"once-{i}")              # one page, once: mostly automated
-    _read(db, "two-stories", "a"); _read(db, "two-stories", "b")
+        _read(db, f"once-{i}", ua="HeadlessLike/1" if i < 3 else "Chrome/120")  # one page, once
+    _read(db, "two-stories", "a", ua="Safari/18"); _read(db, "two-stories", "b", ua="Safari/18")
     _read(db, "came-back", days_ago=0); _read(db, "came-back", days_ago=2)
     db.flush()
     m = admin.get("/api/admin/metrics").json()
@@ -39,6 +39,10 @@ def test_engaged_readers_read_twice_or_came_back(db, admin):
     assert m["returning_readers"] == 1
     assert m["single_read_devices"] == 5
     assert m["total_read_events_7d"] == 9
+    # What the one-read devices are, commonest first; real readers' browsers are not listed
+    assert m["single_read_agents"] == [
+        {"user_agent": "HeadlessLike/1", "devices": 3}, {"user_agent": "Chrome/120", "devices": 2},
+    ]
 
 
 class _Redis:

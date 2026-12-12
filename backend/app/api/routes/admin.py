@@ -322,12 +322,18 @@ class DailyActive(BaseModel):
     devices: int
 
 
+class AgentCount(BaseModel):
+    user_agent: str
+    devices: int
+
+
 class ProductMetrics(BaseModel):
     # NSM: devices that read 2+ stories or on 2+ days, last 7d. A device that opened one page
     # once is mostly automated: in Dec 2026, 5,411 devices made 5,419 reads and 2 came back.
     weekly_engaged_readers: int
     returning_readers: int        # devices that read on >= 2 distinct days, last 7d
     single_read_devices: int      # devices with exactly one read, last 7d (likely automated)
+    single_read_agents: list[AgentCount] = []  # their commonest user agents (recorded since 2026-12-12)
     total_read_events_7d: int
     daily_active: list[DailyActive]  # distinct reading devices per day, last 7d
 
@@ -377,6 +383,17 @@ def get_product_metrics(
     wer = _devices((per_device.c.days >= 2) | (per_device.c.reads >= 2))
     single = _devices(per_device.c.reads == 1)
 
+    # What the one-read devices are: their commonest user agents
+    once = select(per_device.c.device_id).where(per_device.c.reads == 1)
+    agents = db.execute(
+        _read_filter(select(Event.user_agent, func.count(func.distinct(Event.device_id)).label("n")))
+        .where(Event.device_id.in_(once))
+        .where(Event.user_agent.isnot(None))
+        .group_by(Event.user_agent)
+        .order_by(func.count(func.distinct(Event.device_id)).desc())
+        .limit(15)
+    ).all()
+
     # Daily active reading devices, last 7 days
     rows = db.execute(
         _read_filter(select(day.label("d"), func.count(func.distinct(Event.device_id))))
@@ -389,6 +406,7 @@ def get_product_metrics(
         weekly_engaged_readers=wer,
         returning_readers=returning,
         single_read_devices=single,
+        single_read_agents=[AgentCount(user_agent=a, devices=int(n)) for a, n in agents],
         total_read_events_7d=int(total_read or 0),
         daily_active=daily,
     )

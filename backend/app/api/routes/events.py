@@ -62,7 +62,8 @@ def record_event(payload: EventPayload, request: Request) -> None:
     """Record a single client-side event. Always returns 204; errors are silent."""
     if payload.type not in _ALLOWED_TYPES:
         return  # silently drop unknown types
-    if is_automated(request.headers.get("user-agent")):
+    user_agent = request.headers.get("user-agent")
+    if is_automated(user_agent):
         return  # not a reader: keep the metrics about people
 
     entity_id = payload.entity_id[:128]
@@ -82,6 +83,7 @@ def record_event(payload: EventPayload, request: Request) -> None:
                 type=payload.type,
                 entity_id=entity_id,
                 role=role,
+                user_agent=(user_agent or "")[:300] or None,
             ))
     except Exception as exc:
         logger.debug("events: db error %s", exc)
