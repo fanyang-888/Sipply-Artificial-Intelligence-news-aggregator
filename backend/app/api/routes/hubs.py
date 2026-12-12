@@ -177,9 +177,11 @@ def day_key(key: str) -> date | None:
 
 
 def _aware(dt: datetime | None) -> datetime | None:
+    """The time in UTC. Postgres hands back timestamptz in the session's time zone,
+    so an aware value is converted too, or ``.date()`` would give that zone's day."""
     if dt is None:
         return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
 # ---------------------------------------------------------------------------
