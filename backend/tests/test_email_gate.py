@@ -83,10 +83,12 @@ def test_content_stages_run_every_time(run):
     content_stages = list(skipped_run)
     _, email_run, _ = run(20)
     assert [s for s in email_run if s != "send_digest_email"] == content_stages
-    assert len(content_stages) == 18  # + prune_old_data
+    assert len(content_stages) == 19  # + prune_old_data
     assert content_stages[-1] == "prune_old_data"  # housekeeping last
     # Related stories are worked out once titles and translations are final
     assert content_stages.index("relate_stories") == content_stages.index("backfill_headlines") + 1
+    # Old stories are rewritten before translation, which then redoes their Chinese
+    assert content_stages.index("translate_clusters") == content_stages.index("resummarize_stories") + 1
     # Duplicates are merged before summarize, so the kept story is summarized over all its sources
     assert content_stages.index("merge_duplicate_stories") == content_stages.index("dedup_clusters") + 1
 

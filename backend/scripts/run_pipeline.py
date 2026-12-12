@@ -84,6 +84,7 @@ _BEST_EFFORT_STAGES = frozenset(
         "brief_signal_topics",
         "check_ai_answers",
         "backfill_headlines",
+        "resummarize_stories",
     }
 )
 
@@ -350,6 +351,7 @@ def main(triggered_by: str = "cron", force_email: bool = False, check_answers: b
         dedup_clusters,
         merge_duplicate_stories,
         summarize,
+        resummarize_stories,
         translate_clusters,
         backfill_headlines,
         relate_stories,
@@ -372,7 +374,8 @@ def main(triggered_by: str = "cron", force_email: bool = False, check_answers: b
         ("dedup_clusters",        lambda: dedup_clusters.main([])),
         ("merge_duplicate_stories", lambda: merge_duplicate_stories.main([])),
         ("summarize",             lambda: summarize.main([])),
-        ("translate_clusters",    lambda: translate_clusters.main(["--batch-size", "50"])),
+        ("resummarize_stories",   lambda: resummarize_stories.main(["--limit", "80"])),
+        ("translate_clusters",    lambda: translate_clusters.main(["--batch-size", "120"])),
         ("backfill_headlines",    lambda: backfill_headlines.main(["--limit", "40"])),
         ("relate_stories",        lambda: relate_stories.main([])),
         ("ingest_signals",        lambda: ingest_signals.main([])),
