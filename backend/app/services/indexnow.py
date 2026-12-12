@@ -35,7 +35,7 @@ HUB_PATHS: tuple[str, ...] = ("/", "/radar", "/archive", "/topics", "/weekly", "
 
 
 def _week_key(when: datetime) -> str:
-    year, week, _ = when.date().isocalendar()
+    year, week, _ = when.astimezone(timezone.utc).date().isocalendar()
     return f"{year}-W{week:02d}"
 
 

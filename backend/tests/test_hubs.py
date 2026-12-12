@@ -322,3 +322,13 @@ def test_requests_stop_waiting_on_a_stuck_read(db, monkeypatch):
         release.set()
         first.join(2)
     assert H._reading is None
+
+
+def test_days_and_dates_are_utc_whatever_zone_the_database_session_uses():
+    # Postgres returns timestamptz in the session's zone: 19:30 in New York is 00:30 UTC the next day
+    from app.api.schemas import format_dt
+
+    new_york = timezone(timedelta(hours=-5))
+    late_evening = datetime(2026, 12, 10, 19, 30, tzinfo=new_york)
+    assert H._aware(late_evening).date() == date(2026, 12, 11)
+    assert format_dt(late_evening) == "2026-12-11T00:30:00+00:00"

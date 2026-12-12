@@ -345,7 +345,7 @@ def get_product_metrics(
 ) -> ProductMetrics:
     """North Star + retention metrics, computed from the durable events table."""
     since = datetime.now(timezone.utc) - timedelta(days=7)
-    day = func.date(Event.created_at)
+    day = func.date(func.timezone("UTC", Event.created_at))  # the UTC day, not the session's
 
     def _read_filter(stmt):
         return (
