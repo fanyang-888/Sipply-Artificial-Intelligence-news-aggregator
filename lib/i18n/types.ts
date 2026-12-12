@@ -12,6 +12,7 @@ export type Translations = {
     topics: string;
     weekly: string;
     byDay: string;
+    about: string;
     searchPlaceholder: string;
     searchAria: string;
     mainAria: string;
@@ -229,6 +230,9 @@ export type Translations = {
     coveredSources: string;
     relatedStories: string;
     relatedTopics: string;
+    background: string;
+    backgroundNote: (topic: string) => string;
+    thisStory: string;
     communityTitle: string;
     share: string;
     linkCopied: string;
@@ -258,6 +262,8 @@ export type Translations = {
     tagline: string;
     sectionsAria: string;
     machine: string;
+    /** Before the MCP URL: how to add Sipply to Claude */
+    mcp: string;
   };
   notFound: {
     pageTitle: string;
@@ -280,9 +286,29 @@ export type Translations = {
     subheading: string;
     placeholder: string;
     cta: string;
-    successHeading: string;
-    successMessage: string;
+    sentHeading: string;
+    sentMessage: (email: string) => string;
     alreadySubscribed: string;
     errorMessage: string;
+  };
+  /** The pages a subscriber reaches from an email: confirming, and unsubscribing. */
+  subscription: {
+    confirmTitle: string;
+    confirmMessage: string;
+    confirmCta: string;
+    confirmed: string;
+    confirmedMessage: string;
+    alreadyConfirmed: string;
+    invalidTitle: string;
+    invalidMessage: string;
+    missingToken: string;
+    errorMessage: string;
+    unsubscribeTitle: string;
+    unsubscribeMessage: string;
+    unsubscribeCta: string;
+    unsubscribed: string;
+    unsubscribedMessage: string;
+    notSubscribedTitle: string;
+    notSubscribedMessage: string;
   };
 };

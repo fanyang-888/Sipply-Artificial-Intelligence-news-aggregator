@@ -54,3 +54,44 @@ def test_only_readers_events_are_stored(monkeypatch):
     assert added == []
     assert client.post("/api/events", json=body, headers={"User-Agent": CHROME}).status_code == 204
     assert [(e.type, e.entity_id, e.device_id) for e in added] == [("cluster_viewed", "abc", "d1")]
+
+
+def _capture_rows(monkeypatch) -> list:
+    added: list = []
+
+    class FakeSession:
+        def add(self, row):
+            added.append(row)
+
+    @contextmanager
+    def fake_scope():
+        yield FakeSession()
+
+    monkeypatch.setattr("app.db.session_scope", fake_scope)
+    monkeypatch.setattr("app.cache._get_client", lambda: None)
+    return added
+
+
+def test_a_visit_sent_by_an_ai_assistant_is_counted(monkeypatch):
+    added = _capture_rows(monkeypatch)
+    client = TestClient(app)
+    body = {"type": "ai_referral", "entity_id": "chatgpt", "device_id": "d1"}
+    assert client.post("/api/events", json=body, headers={"User-Agent": CHROME}).status_code == 204
+    assert [(e.type, e.entity_id) for e in added] == [("ai_referral", "chatgpt")]
+
+
+def test_an_unknown_assistant_name_is_dropped(monkeypatch):
+    added = _capture_rows(monkeypatch)
+    client = TestClient(app)
+    for name in ["evil.example", "x" * 40, "ChatGPT <script>"]:
+        body = {"type": "ai_referral", "entity_id": name}
+        assert client.post("/api/events", json=body, headers={"User-Agent": CHROME}).status_code == 204
+    assert added == []
+
+
+def test_an_event_keeps_the_browsers_user_agent(monkeypatch):
+    added = _capture_rows(monkeypatch)
+    client = TestClient(app)
+    body = {"type": "cluster_viewed", "entity_id": "abc", "device_id": "d1"}
+    client.post("/api/events", json=body, headers={"User-Agent": CHROME + "x" * 400})
+    assert added[0].user_agent == (CHROME + "x" * 400)[:300]

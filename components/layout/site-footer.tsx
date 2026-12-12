@@ -3,13 +3,13 @@
 import Link from "@/components/shared/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
-import { SITE_TAGLINE } from "@/lib/seo/site";
+import { SITE_TAGLINE, SITE_URL } from "@/lib/seo/site";
 import { uiMicroLabel } from "@/lib/ui/classes";
 
 /**
  * The site's foot on every public page: the wordmark, one line on what Sipply
  * is, links to every section (so each is one hop from any page, for readers
- * and crawlers alike), and the machine-readable entry points.
+ * and crawlers alike), the machine-readable entry points, and how to add Sipply to Claude over MCP.
  */
 export function SiteFooter() {
   const { t } = useI18n();
@@ -23,6 +23,7 @@ export function SiteFooter() {
     { href: "/topics", label: t.nav.topics },
     { href: "/weekly", label: t.nav.weekly },
     { href: "/daily", label: t.nav.byDay },
+    { href: "/about", label: t.nav.about },
   ];
   const link = `${uiMicroLabel} no-underline transition-colors hover:text-foreground`;
 
@@ -54,6 +55,10 @@ export function SiteFooter() {
         <a href="/sitemap.xml" className="no-underline hover:text-foreground">sitemap</a>
         {" · "}
         <a href="/robots.txt" className="no-underline hover:text-foreground">robots</a>
+      </p>
+      {/* The MCP endpoint takes POSTs from assistants, not page visits: shown to copy, not linked */}
+      <p className="mt-2 font-mono text-[11px] tracking-[0.06em] [color:var(--text-muted)]">
+        {t.footer.mcp} <span className="select-all text-foreground">{SITE_URL}/mcp</span>
       </p>
     </footer>
   );

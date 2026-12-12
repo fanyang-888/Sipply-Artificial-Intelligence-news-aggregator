@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.routes.crawlers import CrawlerStats, crawler_stats
 from app.auth import get_current_user
 from app.db import get_db
 from app.models.article import Article
@@ -226,12 +227,13 @@ def list_sources(
 
 class EventStats(BaseModel):
     type: str
-    top_entities: list[dict]   # [{entity_id, count}] sorted descending
+    top_entities: list[dict]   # [{entity_id, count, title?, slug?}] sorted descending; stories carry their title
     daily_totals: list[dict]   # [{date, count}] last 7 days
 
 
 @router.get("/events", response_model=list[EventStats])
 def get_event_stats(
+    db: Session = Depends(get_db),
     _user: str = Depends(get_current_user),
 ) -> list[EventStats]:
     """Return click-tracking stats from Redis counters."""
@@ -242,7 +244,7 @@ def get_event_stats(
         client = _get_client()
         if client is None:
             return []
-        event_types = ["cluster_viewed"]
+        event_types = ["cluster_viewed", "ai_referral"]
         today = date.today()
         for etype in event_types:
             # Top entities by lifetime count
@@ -258,10 +260,54 @@ def get_event_stats(
                 d = (today - timedelta(days=i)).isoformat()
                 count = int(client.get(f"events:daily:{d}:{etype}") or 0)
                 daily.append({"date": d, "count": count})
+            if etype == "cluster_viewed":
+                _name_stories(db, top)
             results.append(EventStats(type=etype, top_entities=top, daily_totals=daily))
     except Exception as exc:
         logger.warning("get_event_stats error: %s", exc)
     return results
+
+
+# ---------------------------------------------------------------------------
+# Crawler visits
+# ---------------------------------------------------------------------------
+
+@router.get("/crawlers")
+def get_crawler_stats(
+    days: int = Query(30, ge=1, le=90),
+    _user: str = Depends(get_current_user),
+) -> list[CrawlerStats]:
+    """Visits per search-engine / AI crawler over the last ``days`` days (see routes/crawlers.py)."""
+    try:
+        from app.cache import _get_client
+
+        client = _get_client()
+        return [] if client is None else crawler_stats(client, days)
+    except Exception as exc:
+        logger.warning("get_crawler_stats error: %s", exc)
+        return []
+
+
+def _name_stories(db: Session, top: list[dict]) -> None:
+    """Add each viewed story's title and slug, so the admin sees which story, not its id."""
+    import uuid
+
+    from app.services.headlines import story_slug, story_title
+
+    ids = []
+    for e in top:
+        try:
+            ids.append(uuid.UUID(e["entity_id"]))
+        except ValueError:
+            pass
+    if not ids:
+        return
+    by_id = {str(c.id): c for c in db.execute(select(Cluster).where(Cluster.id.in_(ids))).scalars()}
+    for e in top:
+        c = by_id.get(e["entity_id"])
+        if c is not None:
+            e["title"] = story_title(c)
+            e["slug"] = story_slug(c)
 
 
 # ---------------------------------------------------------------------------
@@ -276,9 +322,18 @@ class DailyActive(BaseModel):
     devices: int
 
 
+class AgentCount(BaseModel):
+    user_agent: str
+    devices: int
+
+
 class ProductMetrics(BaseModel):
-    weekly_engaged_readers: int   # NSM: distinct devices with a read event, last 7d
+    # NSM: devices that read 2+ stories or on 2+ days, last 7d. A device that opened one page
+    # once is mostly automated: in Dec 2026, 5,411 devices made 5,419 reads and 2 came back.
+    weekly_engaged_readers: int
     returning_readers: int        # devices that read on >= 2 distinct days, last 7d
+    single_read_devices: int      # devices with exactly one read, last 7d (likely automated)
+    single_read_agents: list[AgentCount] = []  # their commonest user agents (recorded since 2026-12-12)
     total_read_events_7d: int
     daily_active: list[DailyActive]  # distinct reading devices per day, last 7d
 
@@ -290,7 +345,7 @@ def get_product_metrics(
 ) -> ProductMetrics:
     """North Star + retention metrics, computed from the durable events table."""
     since = datetime.now(timezone.utc) - timedelta(days=7)
-    day = func.date(Event.created_at)
+    day = func.date(func.timezone("UTC", Event.created_at))  # the UTC day, not the session's
 
     def _read_filter(stmt):
         return (
@@ -299,10 +354,6 @@ def get_product_metrics(
             .where(Event.device_id.isnot(None))
         )
 
-    # NSM: distinct devices with >= 1 read event in the last 7 days
-    wer = db.execute(
-        _read_filter(select(func.count(func.distinct(Event.device_id))))
-    ).scalar_one()
 
     # Total read events in the last 7 days (includes null-device legacy rows)
     total_read = db.execute(
@@ -313,16 +364,35 @@ def get_product_metrics(
     ).scalar_one()
 
     # Returning readers: devices active on >= 2 distinct days
-    per_device_days = (
-        _read_filter(select(Event.device_id, func.count(func.distinct(day)).label("days")))
+    per_device = (
+        _read_filter(
+            select(
+                Event.device_id,
+                func.count(func.distinct(day)).label("days"),
+                func.count().label("reads"),
+            )
+        )
         .group_by(Event.device_id)
         .subquery()
     )
-    returning = db.execute(
-        select(func.count())
-        .select_from(per_device_days)
-        .where(per_device_days.c.days >= 2)
-    ).scalar_one()
+
+    def _devices(cond) -> int:
+        return int(db.execute(select(func.count()).select_from(per_device).where(cond)).scalar_one() or 0)
+
+    returning = _devices(per_device.c.days >= 2)
+    wer = _devices((per_device.c.days >= 2) | (per_device.c.reads >= 2))
+    single = _devices(per_device.c.reads == 1)
+
+    # What the one-read devices are: their commonest user agents
+    once = select(per_device.c.device_id).where(per_device.c.reads == 1)
+    agents = db.execute(
+        _read_filter(select(Event.user_agent, func.count(func.distinct(Event.device_id)).label("n")))
+        .where(Event.device_id.in_(once))
+        .where(Event.user_agent.isnot(None))
+        .group_by(Event.user_agent)
+        .order_by(func.count(func.distinct(Event.device_id)).desc())
+        .limit(15)
+    ).all()
 
     # Daily active reading devices, last 7 days
     rows = db.execute(
@@ -333,8 +403,10 @@ def get_product_metrics(
     daily = [DailyActive(date=str(r[0]), devices=int(r[1])) for r in rows]
 
     return ProductMetrics(
-        weekly_engaged_readers=int(wer or 0),
-        returning_readers=int(returning or 0),
+        weekly_engaged_readers=wer,
+        returning_readers=returning,
+        single_read_devices=single,
+        single_read_agents=[AgentCount(user_agent=a, devices=int(n)) for a, n in agents],
         total_read_events_7d=int(total_read or 0),
         daily_active=daily,
     )

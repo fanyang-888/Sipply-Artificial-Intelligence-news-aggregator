@@ -61,6 +61,7 @@ async function page(path, { minLinks = 0, linkPrefix = "/story/", ld = [], label
   }
   check(`${label} no double-escaped entities`, !doubleEscaped(body));
   check(`${label} has the site footer`, body.includes("<footer"));
+  check(`${label} footer says how to connect over MCP`, body.includes("/mcp</span>"));
   return body;
 }
 
@@ -108,6 +109,10 @@ async function main() {
   const week = links(weekly, "/weekly/")[0];
   if (week) await page(week, { minLinks: 1, ld: ["BreadcrumbList", "CollectionPage"], label: "week page" });
 
+  const about = await page("/about", { ld: ["AboutPage"], label: "about" });
+  check("about says what Sipply is", about.includes("daily AI news digest"));
+  check("home title names what the site is", title(home).includes("Daily AI News Digest"), title(home));
+
   const daily = await page("/daily", { minLinks: 1, linkPrefix: "/daily/", ld: ["CollectionPage"], label: "daily" });
   const day = links(daily, "/daily/")[0];
   if (day) await page(day, { minLinks: 1, ld: ["BreadcrumbList", "CollectionPage"], label: "day page" });
@@ -150,6 +155,16 @@ async function main() {
 
   const admin = await get("/admin/login");
   check("admin is noindex", /name="robots" content="noindex/.test(admin.body));
+  // Reached only from emails (backend/app/services/email_service.py)
+  for (const path of ["/subscribe/confirm", "/unsubscribe", "/zh/subscribe/confirm"]) {
+    const page = await get(path);
+    check(`${path} is noindex`, page.status === 200 && /name="robots" content="noindex/.test(page.body), `status ${page.status}`);
+  }
+  // Their buttons are plain forms in the HTML, so they work without JavaScript (ADR 15)
+  const unsubscribe = await get("/unsubscribe?token=smoke-test-token");
+  check("unsubscribe page has its form in the HTML", /<form[^>]*action="\/api\/unsubscribe"/.test(unsubscribe.body));
+  const confirm = await get("/zh/subscribe/confirm?token=smoke-test-token");
+  check("zh confirm page has its form in the HTML", /<form[^>]*action="\/api\/subscribe\/confirm"/.test(confirm.body) && confirm.body.includes("确认订阅"));
 
   const card = await get("/opengraph-image");
   check("site share image is a PNG", card.status === 200 && card.type.startsWith("image/png"), `${card.status} ${card.type}`);
@@ -167,6 +182,7 @@ async function main() {
   const robots = await get("/robots.txt");
   check("robots.txt points to the sitemap", robots.status === 200 && robots.body.includes("Sitemap:"));
   check("robots.txt points to the news sitemap", robots.body.includes("/news-sitemap.xml"));
+  check("robots.txt keeps crawlers off ?_rsc= data", robots.body.includes("Disallow: /*?_rsc="));
 
   const full = await get("/llms-full.txt");
   check("llms-full.txt has the newest stories in full", full.status === 200 && full.body.startsWith("# Sipply") && (full.body.match(/^## /gm) || []).length >= 10);

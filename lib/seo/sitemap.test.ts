@@ -57,6 +57,7 @@ describe("sitemaps", () => {
     expect(xml).toContain('<loc>https://www.sipply.dev/</loc>\n<xhtml:link rel="alternate" hreflang="en" href="https://www.sipply.dev/" />\n<xhtml:link rel="alternate" hreflang="zh-CN" href="https://www.sipply.dev/zh" />\n<lastmod>2026-10-20T20:19:50.780Z</lastmod>\n<changefreq>hourly</changefreq>\n<priority>1</priority>');
     expect(xml).toContain("<loc>https://www.sipply.dev/topics/anthropic</loc>");
     expect(xml).toContain("<loc>https://www.sipply.dev/zh/weekly/2026-W43</loc>");
+    expect(xml).toContain("<loc>https://www.sipply.dev/zh/about</loc>");
     expect(xml).toContain('<loc>https://www.sipply.dev/daily/2026-10-19</loc>\n<xhtml:link rel="alternate" hreflang="en" href="https://www.sipply.dev/daily/2026-10-19" />\n<xhtml:link rel="alternate" hreflang="zh-CN" href="https://www.sipply.dev/zh/daily/2026-10-19" />\n<lastmod>2026-10-19T23:59:59Z</lastmod>\n<changefreq>monthly</changefreq>');
   });
 

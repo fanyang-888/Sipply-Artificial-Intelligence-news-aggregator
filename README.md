@@ -24,7 +24,7 @@ Four times a day a pipeline reads 11 AI news feeds and 7 community platforms, sc
 | **Pipeline** | 4 runs a day, about 5 minutes each, no manual steps |
 | **Languages** | English and Chinese, on every page |
 | **LLM spend** | under $1 a day: scoring and grouping run on local models, gpt-4o-mini only writes |
-| **Tests** | 373 backend · 91 frontend · 141 smoke checks of the built site, all in CI |
+| **Tests** | 392 backend · 100 frontend · 146 smoke checks of the built site, all in CI |
 | **Lighthouse** (mobile) | Accessibility 100 · Best practices 100 · SEO 100 · Performance 94–99 |
 
 <sub>Numbers from 2026-10-16.</sub>
@@ -82,10 +82,10 @@ flowchart TB
         CRON --> PG
     end
 
-    subgraph OUT["Services the pipeline calls"]
+    subgraph OUT["Outside services"]
         direction LR
         OPENAI["OpenAI<br/>gpt-4o-mini"]
-        RESEND["Resend<br/>digest and operator email"]
+        RESEND["Resend<br/>digest, sign-up and operator email"]
         INDEXNOW["IndexNow<br/>Bing · Yandex · Naver"]
     end
 
@@ -100,9 +100,10 @@ flowchart TB
     WEB -- "REST" --> API
     SRC --> CRON
     CRON --> OUT
+    API -- "sign-up confirmations" --> RESEND
 ```
 
-Two paths meet in PostgreSQL. Readers and crawlers get pages from Next.js on Vercel, which reads the FastAPI service on Railway; the API is stateless and Redis holds its hot responses for five minutes. The cron job collects, writes and publishes into the same database, then clears the cache. Pages are rendered on the server, so readers and crawlers get the full content in the HTML and the client only re-ranks for the reader's role. Why it is split this way: [ADR 1](docs/adr/0001-two-hosts-one-api.md), [ADR 2](docs/adr/0002-server-html-for-crawlers.md).
+Two paths meet in PostgreSQL. Readers and crawlers get pages from Next.js on Vercel, which reads the FastAPI service on Railway; the API is stateless and Redis holds its hot responses (an hour for story and hub pages, five minutes for the rest). The cron job collects, writes and publishes into the same database, then clears the cache. Pages are rendered on the server, so readers and crawlers get the full content in the HTML and the client only re-ranks for the reader's role. Why it is split this way: [ADR 1](docs/adr/0001-two-hosts-one-api.md), [ADR 2](docs/adr/0002-server-html-for-crawlers.md).
 
 ## Pipeline
 
@@ -190,10 +191,18 @@ AI assistants and search engines should be able to read, find and cite Sipply:
 - **Chinese at its own address.** Every page has a server-rendered Chinese twin under `/zh` (`/zh/story/…`, `/zh/radar`, …) with `<html lang="zh-CN">`, Chinese titles and structured data; each page names the other with `hreflang`, and both are in the sitemap. Before this, crawlers saw two Chinese characters on the home page ([ADR 12](docs/adr/0012-a-url-per-language.md)).
 - **A page per day.** `/daily/2026-10-18` lists every story that first appeared that day, news first; its title reads "AI news today, October 18, 2026" on the day and "AI news, …" after. AI search cites dated round-ups like this for "AI news today" questions (audit of 2026-10-18).
 - **Metadata for crawlers that don't run JavaScript.** `htmlLimitedBots` includes GPTBot, ClaudeBot, PerplexityBot and OAI-SearchBot, so they get the `<head>` metadata in the HTML.
-- **IndexNow** (`backend/app/services/indexnow.py`). After every successful run the new and updated story pages, the topic pages they appear on, today's day page and the hub pages go to `api.indexnow.org` (Bing, Yandex, Seznam, Naver, Yep). Bing's index feeds ChatGPT search and Copilot, so a new story is findable within minutes. The key file is `public/<key>.txt`; local and test runs never submit. See [ADR 9](docs/adr/0009-tell-search-engines.md).
+- **IndexNow** (`backend/app/services/indexnow.py`). After every successful run the new and updated story pages, the topic pages they appear on, today's day page and the hub pages go to `api.indexnow.org` (Bing, Yandex, Seznam, Naver, Yep). Bing's index feeds ChatGPT search and Copilot, so a new story is findable within minutes. The key file is `public/<key>.txt`; local and test runs never submit. Pages from before IndexNow was added (2026-10-16), or any a run missed, are sent once with `python -m scripts.indexnow_backfill` (the whole sitemap, `--dry-run` to count). See [ADR 9](docs/adr/0009-tell-search-engines.md).
 - **Search Console and Bing Webmaster.** Set `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` in Vercel and the ownership `<meta>` tags appear on every page.
 - **Tested in CI.** The smoke job builds the site, starts it, and reads every kind of page as GPTBot would: titles, canonical URLs, JSON-LD, story links in the HTML, share images, sitemap, robots.txt, llms.txt, a real 404 and a noindex admin. See [ADR 8](docs/adr/0008-test-what-crawlers-see.md).
 - **Citation tracking** (`backend/app/signals/answers.py`, once a week). Monday's 14:00 UTC run asks OpenAI's Responses API with web search the question a reader would ask about each top radar topic (gpt-4.1-mini, about $0.018 a question, 10 questions, about $0.80 a month) and records the answer and the sources it cited. The results are for the operator; public pages describe the world, not Sipply's own standing ([ADR 6](docs/adr/0006-no-self-assessment-in-public.md)).
+- **Visits sent by AI assistants** (`lib/analytics/ai-referral.ts`). A reader who arrives from ChatGPT, Perplexity, Claude, Gemini, Copilot, DeepSeek, Kimi, Doubao, Grok, Mistral or Meta AI, by the page's referrer or by the `utm_source` the assistant adds to its links, is counted once per tab as an `ai_referral` event named after the assistant. The counts are on `/admin/events`.
+- **MCP server** (`backend/app/mcp_server.py`, at `https://www.sipply.dev/mcp`). AI assistants can read Sipply directly: public, read-only, no login, Streamable HTTP. Four tools, each answering from the website's cached data with a link to every story: `today_news`, `search_stories`, `get_story` (summary, takeaways, every source) and `trend_radar`, in English or Chinese (`lang: "zh"`). Like public pages, it carries no scores or coverage gaps ([ADR 6](docs/adr/0006-no-self-assessment-in-public.md)). To use it in Claude, add a custom connector with that URL; in Claude Code:
+
+  ```bash
+  claude mcp add --transport http sipply https://www.sipply.dev/mcp
+  ```
+
+  It is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.fanyang-888/sipply) as `io.github.fanyang-888/sipply`, from [`server.json`](server.json). After changing the tools or the URL, raise `version` in both `server.json` and `backend/app/mcp_server.py` (a test keeps them equal), then from the repo root run `mcp-publisher login github` and `mcp-publisher publish` ([mcp-publisher](https://github.com/modelcontextprotocol/registry/releases)).
 
 ---
 
@@ -205,9 +214,9 @@ AI assistants and search engines should be able to read, find and cite Sipply:
 | Daily summary | The 20:00 run emails every run of the last 24 hours, new stories, and URLs sent to search engines |
 | Run log | `pipeline_runs` table, per-stage status and timing, shown at `/admin/pipeline-runs`; a run stopped mid-way (a redeploy, a crash) is closed and reported by the next one |
 | Uptime | Every 30 minutes a GitHub Actions job checks the home page, a story page, `/zh`, the sitemaps, the API, and that the pipeline succeeded in the last 8 hours (`scripts/uptime.mjs`); a failure emails the owner |
-| CI on every pull request | Migrations on an empty Postgres + 373 pytest tests; typecheck, lint with zero warnings, 91 vitest tests; a production build read by the 141-check smoke test, then loaded in Chrome on a throttled phone to check it shows at once and doesn't move |
+| CI on every pull request | Migrations on an empty Postgres + 392 pytest tests; typecheck, lint with zero warnings, 100 vitest tests; a production build read by the 146-check smoke test, then loaded in Chrome on a throttled phone to check it shows at once and doesn't move |
 | Lighthouse (mobile, 2026-10-16) | Home, story, archive and radar: accessibility, best practices and SEO 100; performance 94–99; layout shift 0.001. Pages are readable before any JavaScript runs ([ADR 11](docs/adr/0011-visible-without-javascript.md)) |
-| Decisions | Fourteen [architecture decision records](docs/adr/README.md): context, decision and cost of each choice |
+| Decisions | Fifteen [architecture decision records](docs/adr/README.md): context, decision and cost of each choice |
 
 ## Hosting cost and caching
 
@@ -254,7 +263,7 @@ The site runs on Vercel (pages) and Railway (API, Postgres, Redis, the cron). In
 | Role personalization | PM / Developer / Student lenses with their own "why it matters" |
 | Bilingual | Title, summary, takeaways and why-it-matters translated into Chinese |
 | Ranking | By how big the news is, then recency: `score × e^(-0.15 × age_days)` ([ADR 5](docs/adr/0005-rank-by-story-size.md)) |
-| Email digest | Daily, to subscribers, on the 20:00 UTC run |
+| Email digest | Daily, on the 20:00 UTC run, to subscribers who confirmed their address; every email has a one-click unsubscribe ([ADR 15](docs/adr/0015-confirmed-subscribers-one-click-unsubscribe.md)) |
 | Home page | Four full-screen panels: the lead story, today's stories as a carousel, what the community is discussing, this week and the email |
 | Archive, topics, weekly | Every story by day with search; a page per company or model; a recap per week |
 | Share images | Generated per page with `next/og` (site, stories, topics, weeks) |
@@ -454,7 +463,7 @@ On startup `alembic upgrade head` runs in a background thread, so Railway's heal
 |----------|---------|
 | `DATABASE_URL` | PostgreSQL connection string (`postgresql+psycopg://...`) |
 | `OPENAI_API_KEY` | gpt-4o-mini: summaries, translation, radar |
-| `RESEND_API_KEY` | Email delivery |
+| `RESEND_API_KEY` | Email delivery: on the API service (sign-up confirmations) and the cron service (digest, alerts) |
 | `ALERT_EMAIL` | Operator emails: a failed stage, and a 24-hour summary on the 20:00 run (none while unset) |
 | `ANSWER_CHECKS_ENABLED` | The paid AI-answer check runs every Monday by default; `1` makes it daily, `off` stops it |
 | `MALLOC_ARENA_MAX` | `2` on the API service: one memory arena per thread let the API grow from about 0.6 to 1.5 GB a day (glibc; FastAPI runs sync endpoints on up to 40 threads) |
@@ -481,7 +490,9 @@ GET  /api/clusters/index               # every story id + last update (feeds the
 GET  /api/search?q=GPT-5&type=cluster  # full-text search
 GET  /api/radar?limit=40               # Trend Radar topics, rings, momentum, summaries, top posts, questions
 GET  /api/pipeline-runs?limit=20       # the run log
-POST /api/subscribe  {"email": "..."}  # email digest
+POST /api/subscribe  {"email": "...", "lang": "en"}  # emails a confirmation link
+POST /api/subscribe/confirm  {"token": "..."}     # the link was opened; the digest starts
+POST /api/unsubscribe?token=...                  # the footer page's button, and one-click unsubscribe
 GET  /docs                             # interactive docs
 ```
 

@@ -65,7 +65,8 @@ def format_dt(dt: datetime | None) -> str | None:
         return None
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
-    return dt.isoformat()
+    # Always UTC, whatever time zone the database session handed the value back in
+    return dt.astimezone(timezone.utc).isoformat()
 
 
 # ---------------------------------------------------------------------------
@@ -84,6 +85,15 @@ class ArticleInCluster(BaseModel):
 class TopicRef(BaseModel):
     slug: str
     name: str
+
+
+class BackgroundStory(BaseModel):
+    """An earlier Sipply story on the same company (app/services/background.py)."""
+
+    slug: str
+    title: LocalizedStr
+    date: str | None
+    topic: TopicRef
 
 
 class ClusterResponse(BaseModel):
@@ -114,6 +124,8 @@ class ClusterResponse(BaseModel):
     topics: list[TopicRef] = []
     # Community posts about this story (detail endpoint only; app/services/discussions.py)
     discussions: list[RadarSignal] = []
+    # Earlier stories on the same company, oldest first (detail endpoint only)
+    background: list[BackgroundStory] = []
 
 
 class DigestResponse(BaseModel):

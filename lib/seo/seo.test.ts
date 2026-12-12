@@ -89,12 +89,17 @@ describe("serializeJsonLd", () => {
 describe("buildLlmsTxt", () => {
   it("links the main pages and today's stories", () => {
     const txt = buildLlmsTxt({ date: "", featured: cluster("f", "Featured"), topClusters: [cluster("t1", "Second")] });
-    expect(txt.startsWith("# Sipply — Sip AI News Simply\n\n> ")).toBe(true);
+    expect(txt.startsWith("# Sipply — Daily AI News Digest\n\n> ")).toBe(true);
+    expect(txt).toContain("- [About](https://www.sipply.dev/about)");
     expect(txt).toContain("- [Daily Digest](https://www.sipply.dev/)");
     expect(txt).toContain("- [Trend Radar](https://www.sipply.dev/radar)");
     expect(txt).toContain("- [Featured](https://www.sipply.dev/cluster/f): A summary.");
     expect(txt).toContain("- [Second](https://www.sipply.dev/cluster/t1)");
     expect(txt).toContain("(https://www.sipply.dev/sitemap.xml)");
+  });
+
+  it("tells assistants they can connect over MCP", () => {
+    expect(buildLlmsTxt(null)).toContain("- MCP server: https://www.sipply.dev/mcp");
   });
 
   it("still describes the site when the digest is unavailable", () => {

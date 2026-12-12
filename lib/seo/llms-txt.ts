@@ -3,7 +3,7 @@
  */
 
 import type { ApiDigest } from "@/lib/api/types";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, storyUrl } from "@/lib/seo/site";
+import { SITE_DESCRIPTION, SITE_KIND, SITE_NAME, SITE_URL, storyUrl } from "@/lib/seo/site";
 
 function oneLine(text: string, max = 220): string {
   const flat = text.replace(/\s+/g, " ").trim();
@@ -12,7 +12,7 @@ function oneLine(text: string, max = 220): string {
 
 export function buildLlmsTxt(digest: ApiDigest | null): string {
   const lines = [
-    `# ${SITE_NAME} — ${SITE_TAGLINE}`,
+    `# ${SITE_NAME} — ${SITE_KIND}`,
     "",
     `> ${SITE_DESCRIPTION}`,
     "",
@@ -32,6 +32,7 @@ export function buildLlmsTxt(digest: ApiDigest | null): string {
     `- [Companies & models](${SITE_URL}/topics): every story about OpenAI, Anthropic, Google & Gemini, Meta, ` +
       "DeepSeek and other AI companies and model families, one page each",
     `- [Weekly recaps](${SITE_URL}/weekly): the top AI stories of each week, by category and company`,
+    `- [About](${SITE_URL}/about): what Sipply is, who it is for, how often it updates and where its news comes from`,
     `- [AI news by day](${SITE_URL}/daily): one page per day (UTC) with every story from that day, ` +
       `news first; today's is ${SITE_URL}/daily/${new Date().toISOString().slice(0, 10)}`,
   ];
@@ -52,6 +53,8 @@ export function buildLlmsTxt(digest: ApiDigest | null): string {
     "",
     "## Optional",
     "",
+    `- MCP server: ${SITE_URL}/mcp (Streamable HTTP, no login) — tools today_news, search_stories, ` +
+      "get_story and trend_radar, in English or Chinese",
     `- [Full text](${SITE_URL}/llms-full.txt): the 50 newest stories in full`,
     `- Any story as markdown: its address plus ".md", e.g. ${SITE_URL}/story/<slug>.md`,
     `- [RSS feed](${SITE_URL}/feed.xml): the 50 newest stories with summaries and sources`,

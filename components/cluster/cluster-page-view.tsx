@@ -7,6 +7,7 @@ import { WhyItMattersSection } from "@/components/cluster/why-it-matters-section
 import { CoveredSourcesList } from "@/components/cluster/covered-sources-list";
 import { RelatedStories } from "@/components/cluster/related-stories";
 import { RelatedTopics } from "@/components/cluster/related-topics";
+import { StoryBackground } from "@/components/cluster/story-background";
 import { CommunityDiscussion } from "@/components/cluster/community-discussion";
 import { ClusterStoryFooter } from "@/components/cluster/cluster-story-footer";
 import {
@@ -63,10 +64,12 @@ export function ClusterPageView({
           overview={cluster.whyItMatters}
           audience={cluster.audience}
         />
+        <StoryBackground cluster={cluster} />
         <CoveredSourcesList articles={articles} />
         <CommunityDiscussion posts={cluster.discussions} />
         <RelatedTopics topics={cluster.topics} />
-        <RelatedStories clusters={related} />
+        {/* A story already in the timeline isn't listed twice */}
+        <RelatedStories clusters={related.filter((r) => !cluster.background?.some((b) => b.slug === r.slug))} />
         <ClusterStoryFooter next={next} inDigest={inDigest} />
       </div>
     </article>

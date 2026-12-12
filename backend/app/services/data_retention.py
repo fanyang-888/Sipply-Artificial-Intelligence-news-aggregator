@@ -16,8 +16,10 @@ from sqlalchemy import func, or_, update
 from sqlalchemy.orm import Session
 
 from app.models.article import Article
+from app.models.event import Event
 
 ARTICLE_TEXT_DAYS = 60
+EVENT_USER_AGENT_DAYS = 30
 
 
 def prune_article_text(db: Session, *, now: datetime) -> int:
@@ -31,6 +33,20 @@ def prune_article_text(db: Session, *, now: datetime) -> int:
             or_(Article.raw_text.is_not(None), Article.cleaned_text.is_not(None)),
         )
         .values(raw_text=None, cleaned_text=None)
+        .execution_options(synchronize_session=False)
+    )
+    db.commit()
+    return result.rowcount or 0
+
+
+def prune_event_user_agents(db: Session, *, now: datetime) -> int:
+    """Clear the user agent of events older than EVENT_USER_AGENT_DAYS: it is only needed to
+    tell recent readers from automation. Returns how many events were cleared."""
+    cutoff = now - timedelta(days=EVENT_USER_AGENT_DAYS)
+    result = db.execute(
+        update(Event)
+        .where(Event.created_at < cutoff, Event.user_agent.is_not(None))
+        .values(user_agent=None)
         .execution_options(synchronize_session=False)
     )
     db.commit()

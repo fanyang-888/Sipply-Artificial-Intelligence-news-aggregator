@@ -13,6 +13,11 @@ export function pickLocalized(v: LocalizedString, lang: Lang): string {
   return lang === "zh" ? (v.zh || v.en) : v.en;
 }
 
+/** False for a field the summarizer left empty (nothing specific to say), so its section is not shown. */
+export function hasText(v: LocalizedString | undefined | null): boolean {
+  return !!v && flattenLocalized(v).trim() !== "";
+}
+
 export function flattenLocalized(v: LocalizedString): string {
   if (typeof v === "string") return v;
   return `${v.en} ${v.zh}`;

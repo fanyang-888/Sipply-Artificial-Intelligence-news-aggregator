@@ -91,6 +91,7 @@ export function pageEntries({ topics, weeks, days }: PageSources, now: Date): Si
       changeFrequency: i === 0 ? ("hourly" as const) : ("monthly" as const),
       priority: i === 0 ? 0.8 : 0.5,
     })),
+    { path: "/about", changeFrequency: "monthly", priority: 0.4 },
   ]);
 }
 

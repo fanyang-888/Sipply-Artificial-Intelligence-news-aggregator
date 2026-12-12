@@ -49,9 +49,18 @@ export type ApiCluster = {
   topics?: ApiTopicRef[];
   /** Community posts about this story (detail endpoint only; missing from an older API). */
   discussions?: ApiRadarSignal[];
+  /** Earlier Sipply stories on the same company, oldest first (detail endpoint only). */
+  background?: ApiBackgroundStory[];
 };
 
 export type ApiTopicRef = { slug: string; name: string };
+
+export type ApiBackgroundStory = {
+  slug: string;
+  title: ApiLocalizedStr;
+  date: string | null;
+  topic: ApiTopicRef;
+};
 
 /** GET /api/topics */
 export type ApiTopicSummary = ApiTopicRef & {
