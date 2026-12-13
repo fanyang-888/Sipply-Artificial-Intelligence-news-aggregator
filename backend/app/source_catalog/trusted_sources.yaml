@@ -240,3 +240,83 @@ sources:
     default_language: en
     user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     import_limit: 20
+
+  - name: TechRadar AI
+    slug: techradar-ai
+    type: tech_press
+    base_url: https://www.techradar.com/
+    feed_url: https://www.techradar.com/feeds/tag/artificial-intelligence
+    index_url: https://www.techradar.com/ai-platforms-assistants
+    adapter_key: generic_rss
+    ingestion_method: rss
+    # Feed has summaries only; article pages are fetched. Cited by AI assistants in 23% of Sipply's weekly checks.
+    is_active: true
+    fetch_frequency_minutes: 60
+    source_priority: 15
+    default_language: en
+    user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    import_limit: 25
+
+  - name: MIT Technology Review AI
+    slug: mit-technology-review-ai
+    type: tech_press
+    base_url: https://www.technologyreview.com/
+    feed_url: https://www.technologyreview.com/topic/artificial-intelligence/feed
+    index_url: https://www.technologyreview.com/topic/artificial-intelligence/
+    adapter_key: generic_rss
+    ingestion_method: rss
+    # Full text is in the feed.
+    is_active: true
+    fetch_frequency_minutes: 120
+    source_priority: 15
+    default_language: en
+    user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    import_limit: 15
+
+  - name: The Decoder
+    slug: the-decoder
+    type: tech_press
+    base_url: https://the-decoder.com/
+    feed_url: https://the-decoder.com/feed/
+    index_url: https://the-decoder.com/
+    adapter_key: generic_rss
+    ingestion_method: rss
+    # AI-only news site; feed has a long summary, article pages are fetched.
+    is_active: true
+    fetch_frequency_minutes: 60
+    source_priority: 15
+    default_language: en
+    user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    import_limit: 25
+
+  - name: NVIDIA Blog
+    slug: nvidia-blog
+    type: company_news
+    base_url: https://blogs.nvidia.com/
+    feed_url: https://blogs.nvidia.com/feed/
+    index_url: https://blogs.nvidia.com/
+    adapter_key: generic_rss
+    ingestion_method: rss
+    # First-party source; full text is in the feed.
+    is_active: true
+    fetch_frequency_minutes: 120
+    source_priority: 10
+    default_language: en
+    user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    import_limit: 15
+
+  - name: AWS Machine Learning Blog
+    slug: aws-ml-blog
+    type: company_news
+    base_url: https://aws.amazon.com/blogs/machine-learning/
+    feed_url: https://aws.amazon.com/blogs/machine-learning/feed/
+    index_url: https://aws.amazon.com/blogs/machine-learning/
+    adapter_key: generic_rss
+    ingestion_method: rss
+    # First-party source; full text is in the feed.
+    is_active: true
+    fetch_frequency_minutes: 120
+    source_priority: 10
+    default_language: en
+    user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    import_limit: 15
