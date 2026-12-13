@@ -233,6 +233,7 @@ export const zh: Translations = {
     summary: "摘要",
     takeaways: "要点",
     whyItMatters: "为何重要",
+    sourcesDiffer: "各家说法的差异",
     audiencePm: "产品经理",
     audienceDeveloper: "开发者",
     audienceStudent: "学生与求职者",

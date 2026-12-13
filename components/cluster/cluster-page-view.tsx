@@ -4,6 +4,7 @@ import { useI18n } from "@/lib/i18n";
 import { ClusterHeader } from "@/components/cluster/cluster-header";
 import { TakeawayList } from "@/components/cluster/takeaway-list";
 import { WhyItMattersSection } from "@/components/cluster/why-it-matters-section";
+import { SourceDifferences } from "@/components/cluster/source-differences";
 import { CoveredSourcesList } from "@/components/cluster/covered-sources-list";
 import { RelatedStories } from "@/components/cluster/related-stories";
 import { RelatedTopics } from "@/components/cluster/related-topics";
@@ -65,6 +66,7 @@ export function ClusterPageView({
           audience={cluster.audience}
         />
         <StoryBackground cluster={cluster} />
+        <SourceDifferences value={cluster.sourceDifferences} />
         <CoveredSourcesList articles={articles} />
         <CommunityDiscussion posts={cluster.discussions} />
         <RelatedTopics topics={cluster.topics} />

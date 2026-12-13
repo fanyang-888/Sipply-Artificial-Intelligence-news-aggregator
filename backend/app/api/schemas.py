@@ -115,6 +115,8 @@ class ClusterResponse(BaseModel):
     takeaways: list[LocalizedStr]
     whyItMatters: LocalizedStr
     audience: AudienceBlocks
+    # Where the story's sources disagree; None unless two or more sources say different things
+    sourceDifferences: LocalizedStr | None = None
     articleIds: list[str]
     articles: list[ArticleInCluster] = []
     relatedClusterIds: list[str]

@@ -41,6 +41,8 @@ export function storyMarkdown(c: ApiCluster): string {
     if (why) lines.push(why, "");
     if (readers.length) lines.push(...readers.map(([who, text]) => `- **${who}:** ${flat(text)}`), "");
   }
+  const differ = flat(c.sourceDifferences?.en);
+  if (differ) lines.push("## Where the sources differ", "", differ, "");
   if (c.articles.length) {
     lines.push("## Sources", "");
     for (const a of c.articles) {
@@ -55,6 +57,7 @@ export function storyMarkdown(c: ApiCluster): string {
     const zhTakeaways = c.takeaways.map((t) => flat(t.zh)).filter(Boolean);
     if (zhTakeaways.length) lines.push("**要点：**", "", ...zhTakeaways.map((t) => `- ${t}`), "");
     if (c.whyItMatters.zh) lines.push(`**为什么重要：** ${flat(c.whyItMatters.zh)}`, "");
+    if (c.sourceDifferences?.zh) lines.push(`**各家说法的差异：** ${flat(c.sourceDifferences.zh)}`, "");
   }
   lines.push(`---`, `${SITE_NAME}: ${SITE_TAGLINE}. ${SITE_URL}`, "");
   return lines.join("\n");

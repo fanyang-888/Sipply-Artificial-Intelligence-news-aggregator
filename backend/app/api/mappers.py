@@ -69,6 +69,14 @@ def cluster_to_response(
             )
         )
 
+    meta = cluster.meta or {}
+    differences = (meta.get("source_differences") or "").strip()
+    source_differences = (
+        localized_bilingual(differences, (meta.get("source_differences_zh") or "").strip() or None)
+        if differences
+        else None
+    )
+
     return ClusterResponse(
         id=str(cluster.id),
         topics=[TopicRef(slug=e.slug, name=e.name) for e in story_entities(cluster)],
@@ -88,6 +96,7 @@ def cluster_to_response(
         takeaways=bilingual_takeaways,
         whyItMatters=localized_bilingual(cluster.why_it_matters, getattr(cluster, "why_it_matters_zh", None), ""),
         audience=audience,
+        sourceDifferences=source_differences,
         articleIds=article_ids,
         articles=articles_in_cluster,
         relatedClusterIds=related_cluster_ids or [],

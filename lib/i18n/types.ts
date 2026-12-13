@@ -222,6 +222,7 @@ export type Translations = {
     summary: string;
     takeaways: string;
     whyItMatters: string;
+    sourcesDiffer: string;
     audiencePm: string;
     audienceDeveloper: string;
     audienceStudent: string;
