@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiFetchAdmin } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n";
+import { CrawlerChart } from "./crawler-chart";
 
 type CrawlerStats = {
   bot: string;
@@ -51,6 +52,7 @@ const L = {
     cols: { bot: "Crawler", total: "Visits", last: "Last seen", trend: "Per day", kinds: "What it read" },
     days: (d: number) => `${d} days`,
     who: "Who:",
+    hint: "Move over the chart to read a day.",
   },
   zh: {
     title: "爬虫访问",
@@ -63,6 +65,7 @@ const L = {
     cols: { bot: "爬虫", total: "访问", last: "最近一次", trend: "每天", kinds: "读了什么" },
     days: (d: number) => `${d} 天`,
     who: "是谁：",
+    hint: "鼠标移到图上，可以读出某一天的数字。",
   },
 } as const;
 
@@ -144,6 +147,12 @@ export function CrawlersClient() {
             <h2 className="mb-2 font-mono text-[11px] uppercase tracking-[0.14em] [color:var(--text-muted)]">
               {t.groups[g]}
             </h2>
+            {g !== "other" && (
+              <CrawlerChart
+                hint={t.hint}
+                rows={list.map((r) => ({ bot: r.bot, daily: r.daily, label: WHO[r.bot]?.name ?? r.bot }))}
+              />
+            )}
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs [color:var(--text-muted)]">
