@@ -307,7 +307,7 @@ sources:
 
   - name: AWS Machine Learning Blog
     slug: aws-ml-blog
-    type: company_news
+    type: tech_press
     base_url: https://aws.amazon.com/blogs/machine-learning/
     feed_url: https://aws.amazon.com/blogs/machine-learning/feed/
     index_url: https://aws.amazon.com/blogs/machine-learning/
