@@ -10,6 +10,10 @@ describe("crawlerName", () => {
     ["Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "googlebot"],
     ["Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)", "bingbot"],
     ["Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)", "perplexitybot"],
+    ["meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)", "meta"],
+    // Meta's largest crawler on Sipply (266K requests in 30 days on Vercel's count): its name does not
+    // end in "bot", so as an "other bot" it had no name on the admin page
+    ["meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)", "meta"],
     ["Mozilla/5.0 (compatible; SomeNewCrawler/0.1)", "other-bot"],
   ])("%s → %s", (ua, name) => {
     expect(crawlerName(ua)).toBe(name);
