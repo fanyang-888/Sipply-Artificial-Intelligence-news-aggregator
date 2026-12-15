@@ -62,7 +62,7 @@ def test_credibility_keys_are_catalog_slugs_or_known_future_sources():
     from app.services.scoring import _SOURCE_CREDIBILITY
 
     catalog = {row["slug"] for row in _catalog()}
-    not_yet_added = {"nvidia", "artificial-analysis", "epoch-ai", "the-batch", "the-rundown-ai"}
+    not_yet_added = {"artificial-analysis", "epoch-ai", "the-batch", "the-rundown-ai"}
     # A key outside both sets is a typo that never matches any source
     assert set(_SOURCE_CREDIBILITY) - catalog == not_yet_added
 

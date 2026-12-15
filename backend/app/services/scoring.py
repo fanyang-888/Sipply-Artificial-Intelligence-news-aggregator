@@ -53,7 +53,7 @@ _SOURCE_CREDIBILITY: dict[str, float] = {
     "deepmind-blog": 5.0,
     "meta-ai-blog": 5.0,
     "huggingface-blog": 5.0,
-    "nvidia": 5.0,  # not in the catalog yet
+    "nvidia-blog": 5.0,
     "artificial-analysis": 5.0,  # not in the catalog yet
     "epoch-ai": 5.0,  # not in the catalog yet
     # Tier 4.5 — premium curated newsletters
