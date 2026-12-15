@@ -31,6 +31,8 @@ export type Cluster = {
   takeaways: LocalizedString[];
   whyItMatters: LocalizedString;
   audience: AudienceBlocks;
+  /** Where the sources disagree; absent unless two or more sources say different things. */
+  sourceDifferences?: LocalizedString;
   articleIds: string[];
   articles?: Article[];
   relatedClusterIds: string[];

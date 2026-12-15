@@ -87,3 +87,32 @@ def test_the_api_sends_empty_sections_as_empty_not_a_placeholder(db, make_cluste
     assert [t.en for t in out.takeaways] == ["Neon costs 32% less."]
     assert out.whyItMatters.en == ""
     assert (out.audience.pm.en, out.audience.developer.en, out.audience.studentJobSeeker.en) == ("", "", "")
+
+
+def test_source_differences_are_kept_only_for_a_story_with_two_sources():
+    from app.services.summarization import _apply_cluster_summary
+
+    data = {"source_differences": "Bloomberg puts the miss at 42%; TechCrunch says 40%."}
+    two = SimpleNamespace(meta={"other": 1}, source_count=2)
+    _apply_cluster_summary(two, data)
+    assert two.meta == {"other": 1, "source_differences": "Bloomberg puts the miss at 42%; TechCrunch says 40%."}
+
+    one = SimpleNamespace(meta={}, source_count=1)
+    _apply_cluster_summary(one, data)
+    assert "source_differences" not in one.meta
+
+    # a new summary with nothing to report clears the old text and its Chinese copy
+    two.meta["source_differences_zh"] = "旧"
+    _apply_cluster_summary(two, {"source_differences": ""})
+    assert two.meta == {"other": 1}
+
+
+def test_source_differences_translation_follows_the_english_text():
+    tr = importlib.import_module("scripts.translate_clusters")
+    story = SimpleNamespace(headline=None, takeaways=[], meta={"source_differences": "A says 42%; B says 40%."})
+    tr.apply_translation(story, {"source_differences_zh": "A 称 42%，B 称 40%。"})
+    assert story.meta["source_differences_zh"] == "A 称 42%，B 称 40%。"
+
+    story = SimpleNamespace(headline=None, takeaways=[], meta={})
+    tr.apply_translation(story, {"source_differences_zh": "编出来的"})
+    assert "source_differences_zh" not in story.meta

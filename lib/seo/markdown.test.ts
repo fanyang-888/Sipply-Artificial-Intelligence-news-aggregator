@@ -42,6 +42,22 @@ describe("a story as markdown", () => {
   });
 });
 
+describe("where the sources differ in markdown", () => {
+  it("is left out when the story has none", () => {
+    expect(storyMarkdown(story)).not.toContain("Where the sources differ");
+  });
+
+  it("sits before the sources, in English and in Chinese", () => {
+    const md = storyMarkdown({
+      ...story,
+      sourceDifferences: L("Bloomberg puts the miss at 42%; TechCrunch says 40%.", "彭博称 42%，TechCrunch 称 40%。"),
+    });
+    expect(md.indexOf("## Where the sources differ\n\nBloomberg puts the miss at 42%")).toBeGreaterThan(-1);
+    expect(md.indexOf("## Where the sources differ")).toBeLessThan(md.indexOf("## Sources"));
+    expect(md).toContain("**各家说法的差异：** 彭博称 42%");
+  });
+});
+
 describe("llms-full.txt", () => {
   const item: ApiFeedItem = {
     id: "a1", slug: "a1-story", title: "Gemini 4 Argon opens to all", titleZh: null, summary: "Google widened access.",

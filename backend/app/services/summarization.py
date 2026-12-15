@@ -222,7 +222,8 @@ Given one or more articles about the same story, return a JSON object with:
   "why_it_matters": "One or two sentences comparing this with something the articles name: an earlier version, a rival, a previous price or result, a rule it responds to (e.g. 'Gemini 4 Live answers three times faster than Gemini 3 Live'). Empty string when the articles name nothing to compare with.",
   "why_it_matters_pm": "For product managers: one sentence naming the specific feature, price, customer or competitor move from the articles. Empty string otherwise.",
   "why_it_matters_dev": "For developers: one sentence naming the specific API, model, library, benchmark, license, code or method from the articles, and what they can do with it. Empty string otherwise.",
-  "why_it_matters_students": "For students and job seekers: one sentence naming the specific dataset, tool, skill, open-source release or hiring fact from the articles. Empty string otherwise."
+  "why_it_matters_students": "For students and job seekers: one sentence naming the specific dataset, tool, skill, open-source release or hiring fact from the articles. Empty string otherwise.",
+  "source_differences": "Only when articles from two or more different sources state something different about the same fact: a different number, date, cause or claim, or a detail one source reports and another leaves out or contradicts. One or two sentences that name each source and what it says (e.g. 'Bloomberg puts the miss at 42%; TechCrunch says 40%'). Empty string when the sources agree, when only one source is listed, or when the only difference is wording."
 }
 Rules:
 - Use only what the articles say. Never invent numbers, comparisons, trends, quotes or consequences.
@@ -293,6 +294,24 @@ def _substantive(text: Any) -> str | None:
     return text if text and not _FILLER.search(text) else None
 
 
+SOURCE_DIFFERENCES_KEY = "source_differences"
+
+
+def _set_source_differences(cluster: Cluster, text: Any) -> None:
+    """Keep where the sources disagree in ``cluster.meta`` (no column needed).
+
+    Only a story with two or more sources can have one; a new summary replaces the old text and
+    drops its Chinese copy, which the translation step writes again.
+    """
+    meta = dict(getattr(cluster, "meta", None) or {})
+    meta.pop(SOURCE_DIFFERENCES_KEY, None)
+    meta.pop(SOURCE_DIFFERENCES_KEY + "_zh", None)
+    differences = _substantive(text) if (getattr(cluster, "source_count", 0) or 0) >= 2 else None
+    if differences:
+        meta[SOURCE_DIFFERENCES_KEY] = differences
+    cluster.meta = meta
+
+
 def _apply_cluster_summary(cluster: Cluster, data: dict[str, Any]) -> None:
     cluster.topic_tag = (data.get("topic_tag") or "Other").strip() or "Other"
     # None (no usable headline) shows the cleaned source title instead
@@ -303,6 +322,7 @@ def _apply_cluster_summary(cluster: Cluster, data: dict[str, Any]) -> None:
     cluster.why_it_matters_pm = _substantive(data.get("why_it_matters_pm"))
     cluster.why_it_matters_dev = _substantive(data.get("why_it_matters_dev"))
     cluster.why_it_matters_students = _substantive(data.get("why_it_matters_students"))
+    _set_source_differences(cluster, data.get("source_differences"))
     cluster.summarized_at = datetime.now(timezone.utc)
 
 

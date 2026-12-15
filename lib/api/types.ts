@@ -40,6 +40,8 @@ export type ApiCluster = {
   takeaways: ApiLocalizedStr[];
   whyItMatters: ApiLocalizedStr;
   audience: ApiAudienceBlocks;
+  /** Where the story's sources disagree; null unless two or more sources say different things. */
+  sourceDifferences?: ApiLocalizedStr | null;
   articleIds: string[];
   articles: ApiArticleInCluster[];
   relatedClusterIds: string[];

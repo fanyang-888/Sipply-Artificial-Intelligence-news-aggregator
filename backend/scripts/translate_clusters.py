@@ -44,7 +44,8 @@ Return JSON with exactly these keys:
   "why_it_matters_zh": "translated general why it matters",
   "why_it_matters_pm_zh": "translated PM-specific why it matters",
   "why_it_matters_dev_zh": "translated developer-specific why it matters",
-  "why_it_matters_students_zh": "translated student/job-seeker why it matters"
+  "why_it_matters_students_zh": "translated student/job-seeker why it matters",
+  "source_differences_zh": "translated where-the-sources-differ text (an empty string when none is given)"
 }
 JSON only."""
 
@@ -60,7 +61,8 @@ def _translate_cluster(client, cluster: Cluster) -> dict:
         f"Why it matters (general): {cluster.why_it_matters or ''}\n"
         f"Why it matters (PM): {cluster.why_it_matters_pm or ''}\n"
         f"Why it matters (developer): {cluster.why_it_matters_dev or ''}\n"
-        f"Why it matters (student/job-seeker): {cluster.why_it_matters_students or ''}"
+        f"Why it matters (student/job-seeker): {cluster.why_it_matters_students or ''}\n"
+        f"Where the sources differ: {(cluster.meta or {}).get('source_differences') or ''}"
     )
     response = client.chat.completions.create(
         model=MODEL,
@@ -86,6 +88,13 @@ def apply_translation(cluster, data: dict) -> None:
     for field in ("why_it_matters", "why_it_matters_pm", "why_it_matters_dev", "why_it_matters_students"):
         zh = (data.get(f"{field}_zh") or "").strip() or None
         setattr(cluster, f"{field}_zh", zh if (getattr(cluster, field, None) or "").strip() else None)
+    meta = dict(getattr(cluster, "meta", None) or {})
+    zh = (data.get("source_differences_zh") or "").strip()
+    if zh and meta.get("source_differences"):
+        meta["source_differences_zh"] = zh
+    else:
+        meta.pop("source_differences_zh", None)
+    cluster.meta = meta
     cluster.translated_at = datetime.now(timezone.utc)
 
 

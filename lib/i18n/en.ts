@@ -237,6 +237,7 @@ export const en: Translations = {
     summary: "Summary",
     takeaways: "Takeaways",
     whyItMatters: "Why it matters",
+    sourcesDiffer: "Where the sources differ",
     audiencePm: "PMs",
     audienceDeveloper: "Developers",
     audienceStudent: "Students & job seekers",

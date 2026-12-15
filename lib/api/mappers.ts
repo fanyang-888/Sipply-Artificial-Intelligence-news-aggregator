@@ -39,6 +39,9 @@ export function apiClusterToCluster(c: ApiCluster): Cluster {
         c.audience.studentJobSeeker.zh,
       ),
     },
+    sourceDifferences: c.sourceDifferences?.en
+      ? ls(c.sourceDifferences.en, c.sourceDifferences.zh)
+      : undefined,
     articleIds: c.articleIds,
     articles: (c.articles ?? []).map<Article>((a) => ({
       id: a.id,
