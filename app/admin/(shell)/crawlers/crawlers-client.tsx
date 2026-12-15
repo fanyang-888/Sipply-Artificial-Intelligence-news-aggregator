@@ -33,7 +33,7 @@ const WHO: Record<string, { name: string; group: "search" | "ai" | "other" }> = 
   perplexitybot: { name: "PerplexityBot", group: "ai" },
   "perplexity-user": { name: "Perplexity-User (a user's request)", group: "ai" },
   amazonbot: { name: "Amazonbot", group: "ai" },
-  meta: { name: "Meta (external agent / link preview)", group: "ai" },
+  meta: { name: "Meta (web indexer / external agent / link preview)", group: "ai" },
   bytespider: { name: "Bytespider (ByteDance)", group: "ai" },
   ccbot: { name: "CCBot (Common Crawl)", group: "ai" },
   mistral: { name: "MistralAI-User", group: "ai" },

@@ -21,7 +21,7 @@ const CRAWLERS: [name: string, pattern: RegExp][] = [
   ["perplexity-user", /Perplexity-User/i],
   ["applebot", /Applebot/i],
   ["amazonbot", /Amazonbot/i],
-  ["meta", /meta-externalagent|meta-externalfetcher|facebookexternalhit/i],
+  ["meta", /meta-(?:externalagent|externalfetcher|webindexer)|facebookexternalhit/i],
   ["bytespider", /Bytespider/i],
   ["ccbot", /CCBot/i],
   ["duckduckbot", /DuckDuckBot|DuckAssistBot/i],
