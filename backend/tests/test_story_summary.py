@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib
 from types import SimpleNamespace
 
-from app.services.summarization import _apply_cluster_summary, _cluster_user_prompt
+from app.services.summarization import _apply_cluster_summary, _cluster_user_prompt, _substantive
 
 
 def _article(text="", short_summary=None, excerpt=None, source="TechCrunch", title="T"):
@@ -116,3 +116,21 @@ def test_source_differences_translation_follows_the_english_text():
     story = SimpleNamespace(headline=None, takeaways=[], meta={})
     tr.apply_translation(story, {"source_differences_zh": "编出来的"})
     assert "source_differences_zh" not in story.meta
+
+
+def test_reader_lines_that_say_explore_or_note_are_dropped():
+    for line in (
+        "Developers can explore the capabilities of Muse Video 2 for integrating media generation.",
+        "Product managers should note the potential impact of export rule fines on Nvidia.",
+        "Students can explore the open-source Strands Stash workspace.",
+        "SkillRefiner can enhance the performance of deployed agents.",
+    ):
+        assert _substantive(line) is None
+
+
+def test_reader_lines_with_a_concrete_fact_are_kept():
+    for line in (
+        "The Gemini API now includes Lyria 4, so developers can generate and edit tracks of 45 seconds to five minutes.",
+        "Muse Video 2 costs $0.08 per second, below PixVerse V7.",
+    ):
+        assert _substantive(line) == line

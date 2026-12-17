@@ -229,6 +229,8 @@ Rules:
 - Use only what the articles say. Never invent numbers, comparisons, trends, quotes or consequences.
 - Every sentence must contain a name, a number or a date from the articles. A sentence that would fit any other story is wrong: leave that field empty instead. Most stories need only one or two of the three reader lines.
 - Never write filler such as: "This highlights / underscores / signals / indicates / demonstrates / represents", "the development of", "the introduction of", "growing demand", "evolving landscape", "paves the way", "should take note", "can leverage", "could influence", "it is important to", "in the AI space", "a step forward".
+- Reader lines must not tell the reader to "explore", "note", "consider" or "benefit". State what the article gives them (a price, an API, a dataset, a result) or leave the line empty.
+- Takeaways must be about this story's own subject. Skip a fact about a different company or product that the article only mentions in passing.
 - Plain, short sentences. No hype.
 JSON only.
 
@@ -279,7 +281,12 @@ _FILLER = re.compile(
     r"|\bshould take note\b|\bcan leverage\b|\bcould influence\b|\bit is important to\b|\bin the AI space\b"
     r"|\ba (significant )?step forward\b|\bthe (development|introduction|launch) of\b"
     r"|\b(highlighting|underscoring|signaling|showcasing)\b|\bis (crucial|essential|vital) for\b"
-    r"|\bprovides? (valuable )?insights?\b|\bcan learn about\b|\bvaluable (tool|resource|insight)s?\b",
+    r"|\bprovides? (valuable )?insights?\b|\bcan learn about\b|\bvaluable (tool|resource|insight)s?\b"
+    # Reader lines that tell the reader to "explore / note / consider" instead of naming a fact
+    r"|\b(developers|product managers|students|job seekers|engineers)\s+(can|could|may|should|might)\s+"
+    r"(explore|note|consider|benefit|look into|study|learn)\b"
+    r"|\b(could|may|might) (lead to|inform|enhance|improve)\b|\bcan (inform|enhance)\b"
+    r"|\bunderstanding \w+('s)? .{0,40}\b(could|can|may) (enhance|improve|help)\b",
     re.IGNORECASE,
 )
 # "For product managers: ..." — the page already says whom a line is for
