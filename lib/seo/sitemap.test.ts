@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSitemapIndexXml, buildSitemapXml, pageEntries, sitemapFiles, storyEntries } from "./sitemap";
+import { STORY_SITEMAP_DAYS, buildSitemapIndexXml, buildSitemapXml, pageEntries, recentStories, sitemapFiles, storyEntries } from "./sitemap";
 
 const NOW = new Date("2026-10-20T20:19:50.780Z");
 const story = (n: number, seen = "2026-04-08T05:00:00+00:00") => ({
@@ -66,5 +66,32 @@ describe("sitemaps", () => {
     expect(one).toContain("<loc>https://www.sipply.dev/topics/a&amp;b</loc>");
     expect(one).not.toContain("<lastmod>");
     expect(one).not.toContain("<priority>");
+  });
+});
+
+describe("recent stories", () => {
+  // Search engines crawl a small new site by what it offers first: only the stories of the last 60 days
+  // are listed (about a third of all), the older pages stay up and linked but are not pushed
+  const DAY = 86_400_000;
+  const ago = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
+
+  it("keeps the stories seen within the window and drops older ones and ones never seen", () => {
+    expect(STORY_SITEMAP_DAYS).toBe(60);
+    const stories = [
+      story(1, ago(0)),
+      story(2, ago(STORY_SITEMAP_DAYS - 1)),
+      story(3, ago(STORY_SITEMAP_DAYS + 1)),
+      story(4, ago(200)),
+      { ...story(5), lastSeenAt: null },
+    ];
+    expect(recentStories(stories, NOW).map((s) => s.slug)).toEqual([stories[0].slug, stories[1].slug]);
+  });
+
+  it("keeps the API's newest-first order, and the index counts only these stories", () => {
+    const stories = Array.from({ length: 300 }, (_, i) => story(300 - i, ago(i % 10)));
+    const old = Array.from({ length: 5000 }, (_, i) => story(10_000 + i, ago(100 + (i % 50))));
+    const recent = recentStories([...stories, ...old], NOW);
+    expect(recent).toEqual(stories);
+    expect(sitemapFiles(recent.length)).toEqual(sitemapFiles(300)); // 2 story files + the spares, not 22
   });
 });

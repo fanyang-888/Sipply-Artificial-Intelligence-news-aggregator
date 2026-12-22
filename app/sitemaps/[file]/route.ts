@@ -1,5 +1,5 @@
 import { getClusterIndex, getDays, getTopics, getWeeks } from "@/lib/api/server";
-import { buildSitemapXml, pageEntries, storyEntries } from "@/lib/seo/sitemap";
+import { buildSitemapXml, pageEntries, recentStories, storyEntries } from "@/lib/seo/sitemap";
 
 // /sitemaps/pages.xml and /sitemaps/stories-<n>.xml, listed by /sitemap.xml.
 // Cached, and rebuilt when the pipeline marks a run's data stale ("run" tag); a day
@@ -27,5 +27,5 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
   const m = STORIES.exec(file);
   if (!m) return new Response("Not found", { status: 404 });
   // A spare file the index names before stories reach it: a valid, empty sitemap
-  return xml(buildSitemapXml(storyEntries(await getClusterIndex(), Number(m[1]))));
+  return xml(buildSitemapXml(storyEntries(recentStories(await getClusterIndex(), new Date()), Number(m[1]))));
 }

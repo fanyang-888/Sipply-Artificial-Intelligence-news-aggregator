@@ -32,6 +32,15 @@ export type PageSources = {
 
 export type IndexedStory = { id: string; slug?: string; lastSeenAt: string | null };
 
+/**
+ * Only the stories seen within this many days are listed. On 2026-12-22 Google had found 13K
+ * URLs and indexed 3.75K, the count flat for five weeks, with 7.4K "discovered, not crawled"
+ * and 0 clicks in 28 days: a small new site is crawled by what it offers first, and 11K story
+ * URLs back to April (many of them thin research-paper pages) were most of it. Older stories stay
+ * up and linked, they are just not pushed.
+ */
+export const STORY_SITEMAP_DAYS = 60;
+
 /** Stories per sitemap: 500 URLs with both languages, about 260 KB. */
 export const STORIES_PER_SITEMAP = 250;
 
@@ -60,6 +69,12 @@ export const SPARE_STORY_SITEMAPS = 8;
 export function sitemapFiles(storyCount: number): string[] {
   const chunks = Math.ceil(storyCount / STORIES_PER_SITEMAP) + SPARE_STORY_SITEMAPS;
   return ["pages.xml", ...Array.from({ length: chunks }, (_, i) => `stories-${i}.xml`)];
+}
+
+/** The stories the sitemaps list: seen within STORY_SITEMAP_DAYS of ``now``, in the API's order (newest first). */
+export function recentStories(stories: IndexedStory[], now: Date): IndexedStory[] {
+  const since = now.getTime() - STORY_SITEMAP_DAYS * 86_400_000;
+  return stories.filter((s) => s.lastSeenAt !== null && new Date(s.lastSeenAt).getTime() >= since);
 }
 
 /** The hub pages, each topic, week and day. */
