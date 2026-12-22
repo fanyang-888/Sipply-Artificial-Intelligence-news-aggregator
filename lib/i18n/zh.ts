@@ -265,6 +265,7 @@ export const zh: Translations = {
       `${outlets} 家来源 · ${articles} 篇报道 — 来源较集中（请仔细核对）`,
     allCaughtUpToday: "今日要闻已读完。",
     moreToday: "今日要闻",
+    allFromDay: (date) => `${date}的全部 AI 新闻`,
     caughtUpViewArchive: "查看资料库",
   },
   brand: {
