@@ -72,7 +72,7 @@ export function ClusterPageView({
         <RelatedTopics topics={cluster.topics} />
         {/* A story already in the timeline isn't listed twice */}
         <RelatedStories clusters={related.filter((r) => !cluster.background?.some((b) => b.slug === r.slug))} />
-        <ClusterStoryFooter next={next} inDigest={inDigest} />
+        <ClusterStoryFooter story={cluster} next={next} inDigest={inDigest} />
       </div>
     </article>
   );

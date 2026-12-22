@@ -271,6 +271,7 @@ export const en: Translations = {
       `${outlets} outlet${outlets === 1 ? "" : "s"} · ${articles} article${articles === 1 ? "" : "s"} — narrow sourcing (verify claims carefully)`,
     allCaughtUpToday: "You're all caught up for today.",
     moreToday: "Today's stories",
+    allFromDay: (date) => `All AI news from ${date}`,
     caughtUpViewArchive: "View Archive",
   },
   brand: {

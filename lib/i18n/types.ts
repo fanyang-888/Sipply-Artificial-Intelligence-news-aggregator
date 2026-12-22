@@ -253,6 +253,7 @@ export type Translations = {
     formatSourceDiversityNarrow: (outlets: number, articles: number) => string;
     allCaughtUpToday: string;
     moreToday: string;
+    allFromDay: (date: string) => string;
     caughtUpViewArchive: string;
   };
   brand: {

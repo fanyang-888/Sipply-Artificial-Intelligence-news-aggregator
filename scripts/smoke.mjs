@@ -85,6 +85,7 @@ async function main() {
       old !== null && old.status === 308 && (old.headers.get("location") || "").endsWith(story),
       old ? `${old.status} → ${old.headers.get("location")}` : "no story id in the page",
     );
+    check("story links to its day's page", /href="\/daily\/\d{4}-\d{2}-\d{2}"/.test(html));
     check("story has a headline", /<h1[^>]*>\s*\S/.test(html));
     check("story og:image", Boolean(meta(html, "og:image")));
     check("story article:published_time", Boolean(meta(html, "article:published_time")));

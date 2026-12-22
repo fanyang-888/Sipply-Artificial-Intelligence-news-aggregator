@@ -6,8 +6,11 @@ import { pickLocalized } from "@/lib/utils/localized-string";
 import { uiButtonSecondary, uiMicroLabel, uiTextLinkPrimary } from "@/lib/ui/classes";
 import type { Cluster } from "@/types/cluster";
 import { storyPath } from "@/lib/seo/site";
+import { formatDay, utcDayKey } from "@/lib/utils/days";
 
 type ClusterStoryFooterProps = {
+  /** This story: its first day gets a link to that day's page. */
+  story: Pick<Cluster, "firstSeenAt" | "lastSeenAt">;
   /** The story after this one in today's digest. */
   next: Cluster | undefined;
   /** False when this story isn't in today's digest (an older story, or a shared link). */
@@ -18,8 +21,11 @@ type ClusterStoryFooterProps = {
  * The way onward: the next story in today's order as one card; "all caught
  * up" only when this really was today's last story; otherwise today's stories.
  */
-export function ClusterStoryFooter({ next, inDigest }: ClusterStoryFooterProps) {
+export function ClusterStoryFooter({ story, next, inDigest }: ClusterStoryFooterProps) {
   const { t, lang } = useI18n();
+  // The day pages group stories by the UTC day they first appeared
+  const seen = story.firstSeenAt || story.lastSeenAt;
+  const day = seen ? utcDayKey(new Date(seen)) : null;
 
   return (
     <footer className="border-t pt-10 [border-color:var(--panel-divider)]">
@@ -45,10 +51,16 @@ export function ClusterStoryFooter({ next, inDigest }: ClusterStoryFooterProps) 
           </span>
         </Link>
       )}
-      <div className="mt-6">
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Link href="/" className={uiButtonSecondary}>
           <span aria-hidden>←</span> {t.cluster.backToDigest}
         </Link>
+        {day ? (
+          // No prefetch: it would fetch the day page on every story read (CDN requests)
+          <Link href={`/daily/${day}`} prefetch={false} className={uiTextLinkPrimary}>
+            {t.cluster.allFromDay(formatDay(day, lang, { weekday: false }))} <span aria-hidden>→</span>
+          </Link>
+        ) : null}
       </div>
     </footer>
   );
