@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { buildChart, type ChartInput, type Frame } from "@/lib/utils/crawler-chart";
 
 // Distinct on both the dark and the light stage; the order follows the visits, so the busiest crawler is always blue
-const COLORS = ["#4a9eff", "#f2994a", "#27ae60", "#bb6bd9", "#eb5757", "#2dc4c4", "#d4b106", "#8c8c8c"];
+const COLORS = ["#4a9eff", "#f2994a", "#27ae60", "#bb6bd9", "#eb5757", "#2dc4c4", "#d4b106", "#8c8c8c", "#f06292", "#8d6e63", "#9ccc65", "#7986cb"];
 
 const FRAME: Frame = { width: 720, height: 240, left: 44, right: 12, top: 12, bottom: 28 };
 
@@ -12,22 +12,26 @@ type Props = {
   rows: (ChartInput & { label: string })[];
   /** What a hover shows when no day is under the pointer */
   hint: string;
+  /** The button that goes back to every crawler */
+  allLabel: string;
 };
 
-export function CrawlerChart({ rows, hint }: Props) {
-  const chart = useMemo(() => buildChart(rows, FRAME, COLORS.length), [rows]);
+export function CrawlerChart({ rows, hint, allLabel }: Props) {
+  // Empty: all of them. A click from there shows that crawler alone; further clicks add or remove one.
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const chart = useMemo(() => buildChart(rows, FRAME, COLORS.length, picked), [rows, picked]);
   const labels = useMemo(() => new Map(rows.map((r) => [r.bot, r.label])), [rows]);
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [day, setDay] = useState<number | null>(null);
 
   if (chart.series.length === 0 || chart.dates.length === 0) return null;
 
-  const shown = chart.series.filter((s) => !hidden.has(s.bot));
+  const shown = chart.series.filter((s) => s.shown);
+  const all = shown.length === chart.series.length;
   const plotW = FRAME.width - FRAME.left - FRAME.right;
   const plotBottom = FRAME.height - FRAME.bottom;
 
   function toggle(bot: string) {
-    setHidden((prev) => {
+    setPicked((prev) => {
       const next = new Set(prev);
       if (next.has(bot)) next.delete(bot);
       else next.add(bot);
@@ -47,15 +51,25 @@ export function CrawlerChart({ rows, hint }: Props) {
   return (
     <div className="mb-3">
       <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+        <li>
+          <button
+            type="button"
+            aria-pressed={picked.size === 0}
+            onClick={() => setPicked(new Set())}
+            className={`text-foreground ${picked.size === 0 ? "underline underline-offset-4" : "opacity-60"}`}
+          >
+            {allLabel}
+          </button>
+        </li>
         {chart.series.map((s, i) => {
-          const off = hidden.has(s.bot);
+          const on = !all && s.shown;
           return (
             <li key={s.bot}>
               <button
                 type="button"
-                aria-pressed={!off}
+                aria-pressed={on}
                 onClick={() => toggle(s.bot)}
-                className={`inline-flex items-center gap-1.5 ${off ? "opacity-40" : ""} text-foreground`}
+                className={`inline-flex items-center gap-1.5 ${s.shown ? "" : "opacity-40"} ${on ? "font-medium" : ""} text-foreground`}
               >
                 <span aria-hidden className="inline-block h-0.5 w-3" style={{ background: COLORS[i] }} />
                 {labels.get(s.bot) ?? s.bot}
@@ -99,7 +113,7 @@ export function CrawlerChart({ rows, hint }: Props) {
         ))}
         {dayX !== null && <line x1={dayX} x2={dayX} y1={FRAME.top} y2={plotBottom} stroke="var(--text-muted)" strokeWidth={1} strokeDasharray="2 3" />}
         {chart.series.map((s, i) =>
-          hidden.has(s.bot) ? null : (
+          !s.shown ? null : (
             <g key={s.bot}>
               <path d={s.path} fill="none" stroke={COLORS[i]} strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" />
               {day !== null && <circle cx={s.points[day].x} cy={s.points[day].y} r={3} fill={COLORS[i]} />}

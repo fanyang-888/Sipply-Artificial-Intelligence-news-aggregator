@@ -4,7 +4,7 @@ export type DailyCount = { date: string; count: number };
 export type ChartInput = { bot: string; daily: DailyCount[] };
 
 export type ChartPoint = { x: number; y: number; date: string; count: number };
-export type ChartSeries = { bot: string; total: number; points: ChartPoint[]; path: string };
+export type ChartSeries = { bot: string; total: number; shown: boolean; points: ChartPoint[]; path: string };
 export type Chart = {
   dates: string[];
   yMax: number;
@@ -26,9 +26,10 @@ export function niceMax(value: number): number {
 
 /**
  * The lines of the `top` crawlers with most visits in the window. Days a crawler has no row for count as 0,
- * and every line spans the same days.
+ * and every line spans the same days. With `picked` crawlers only those are `shown` and the axis fits them;
+ * all are still returned, in the same order, so each keeps its colour. Picking none of them shows all.
  */
-export function buildChart(rows: ChartInput[], frame: Frame, top = 6): Chart {
+export function buildChart(rows: ChartInput[], frame: Frame, top = 6, picked?: ReadonlySet<string>): Chart {
   const dates = [...new Set(rows.flatMap((r) => r.daily.map((d) => d.date)))].sort();
   const totals = rows
     .map((r) => ({ r, total: r.daily.reduce((n, d) => n + d.count, 0) }))
@@ -38,7 +39,9 @@ export function buildChart(rows: ChartInput[], frame: Frame, top = 6): Chart {
 
   const plotW = frame.width - frame.left - frame.right;
   const plotH = frame.height - frame.top - frame.bottom;
-  const peak = Math.max(0, ...totals.flatMap((x) => x.r.daily.map((d) => d.count)));
+  const anyPicked = totals.some((x) => picked?.has(x.r.bot));
+  const isShown = (bot: string) => !anyPicked || picked!.has(bot);
+  const peak = Math.max(0, ...totals.filter((x) => isShown(x.r.bot)).flatMap((x) => x.r.daily.map((d) => d.count)));
   const yMax = niceMax(peak);
   const xAt = (i: number) => frame.left + (dates.length <= 1 ? plotW / 2 : (i / (dates.length - 1)) * plotW);
   const yAt = (v: number) => frame.top + plotH - (v / yMax) * plotH;
@@ -50,7 +53,7 @@ export function buildChart(rows: ChartInput[], frame: Frame, top = 6): Chart {
       return { x: xAt(i), y: yAt(count), date, count };
     });
     const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
-    return { bot: r.bot, total, points, path };
+    return { bot: r.bot, total, shown: isShown(r.bot), points, path };
   });
 
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => ({ value: Math.round(yMax * f), y: yAt(yMax * f) }));

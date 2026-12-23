@@ -52,7 +52,8 @@ const L = {
     cols: { bot: "Crawler", total: "Visits", last: "Last seen", trend: "Per day", kinds: "What it read" },
     days: (d: number) => `${d} days`,
     who: "Who:",
-    hint: "Move over the chart to read a day.",
+    hint: "Click a crawler to see it alone, click more to compare. Move over the chart to read a day.",
+    all: "All",
   },
   zh: {
     title: "爬虫访问",
@@ -65,7 +66,8 @@ const L = {
     cols: { bot: "爬虫", total: "访问", last: "最近一次", trend: "每天", kinds: "读了什么" },
     days: (d: number) => `${d} 天`,
     who: "是谁：",
-    hint: "鼠标移到图上，可以读出某一天的数字。",
+    hint: "点一个爬虫只看它，再点其他的可以一起比较。鼠标移到图上读某一天的数字。",
+    all: "全部",
   },
 } as const;
 
@@ -150,6 +152,7 @@ export function CrawlersClient() {
             {g !== "other" && (
               <CrawlerChart
                 hint={t.hint}
+                allLabel={t.all}
                 rows={list.map((r) => ({ bot: r.bot, daily: r.daily, label: WHO[r.bot]?.name ?? r.bot }))}
               />
             )}

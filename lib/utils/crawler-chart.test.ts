@@ -49,3 +49,33 @@ describe("buildChart", () => {
     expect(c.yMax).toBe(1);
   });
 });
+
+describe("buildChart with crawlers picked", () => {
+  const rows = [
+    { bot: "giant", daily: days([9000, 8000]) },
+    { bot: "mid", daily: days([40, 90]) },
+    { bot: "small", daily: days([3, 7]) },
+  ];
+
+  it("scales the axis to the picked crawlers only, so a giant one no longer flattens the rest", () => {
+    const all = buildChart(rows, frame, 12);
+    expect(all.yMax).toBe(10000);
+    expect(all.series.map((s) => s.shown)).toEqual([true, true, true]);
+    const two = buildChart(rows, frame, 12, new Set(["mid", "small"]));
+    expect(two.yMax).toBe(100);
+    expect(two.series.map((s) => s.shown)).toEqual([false, true, true]);
+    expect(two.series[2].points[1].y).toBeCloseTo(158.8);
+  });
+
+  it("keeps the order whatever is picked, so a crawler keeps its colour", () => {
+    expect(buildChart(rows, frame, 12, new Set(["small"])).series.map((s) => s.bot)).toEqual(["giant", "mid", "small"]);
+  });
+
+  it("shows all when nothing picked has a line in this window", () => {
+    for (const picked of [new Set<string>(), new Set(["gone"])]) {
+      const c = buildChart(rows, frame, 12, picked);
+      expect(c.series.every((s) => s.shown)).toBe(true);
+      expect(c.yMax).toBe(10000);
+    }
+  });
+});
