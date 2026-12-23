@@ -7,7 +7,7 @@ the public radar shows them. GPT also says whether a topic is news at all:
 memes, AI art and teaser videos are kept off the public radar (2026-10-18:
 "Orc Carving a Pumpkin #synthart" ranked 14th). For each one, TF-IDF over Sipply's story
 titles and summaries in the radar window picks CANDIDATES_PER_TOPIC candidate
-stories; gpt-4o-mini writes the summary from the topic's post titles and says
+stories; gpt-6-luna writes the summary from the topic's post titles and says
 which candidate (if any) is about the same event. On 23 hand-checked topics
 (2026-10-13) the right story was among the top 5 candidates for all 12 topics
 Sipply had covered.
@@ -29,6 +29,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.llm import CHAT_PARAMS, MODEL as LLM_MODEL, PRICE_INPUT, PRICE_OUTPUT
 from app.models.cluster import Cluster
 from app.models.signal import Signal, SignalTopic
 from app.signals.base import strip_hn_prefix
@@ -36,7 +37,7 @@ from app.signals.topics import engagement_of, evidence_ring
 
 logger = logging.getLogger(__name__)
 
-MODEL = "gpt-4o-mini"
+MODEL = LLM_MODEL
 BATCH_SIZE = 8
 MAX_TOPICS_PER_RUN = 40
 # The /radar page shows the top 40 topics (fetchRadar in lib/api/index.ts)
@@ -56,8 +57,8 @@ NEWSWORTHY_RULES_SINCE = datetime(2026, 10, 20, 15, 0, tzinfo=timezone.utc)
 SUMMARY_MAX_CHARS = 400
 QUESTION_MAX_CHARS = 200
 # USD per 1M tokens (same table as app/services/summarization.py)
-_PRICE_INPUT = 0.15
-_PRICE_OUTPUT = 0.60
+_PRICE_INPUT = PRICE_INPUT
+_PRICE_OUTPUT = PRICE_OUTPUT
 
 _SYSTEM = """You write for Sipply, an AI news site. Each input topic is a group of posts people shared in the last two weeks (Hacker News, news sites, YouTube, Bluesky, GitHub…), given as their titles, plus a few candidate Sipply stories.
 
@@ -170,7 +171,8 @@ def describe_batch(
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ],
         temperature=0.2,
-        max_tokens=4000,
+        max_completion_tokens=4000,
+        **CHAT_PARAMS,
     )
     usage = getattr(response, "usage", None)
     prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0

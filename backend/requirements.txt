@@ -14,7 +14,7 @@ bleach>=6.2.0
 # models/scorer.pkl was saved with 1.8.0; a different version warns on load and may mis-predict.
 # Retrain (scripts/train_scorer.py) before changing this pin.
 scikit-learn==1.8.0
-openai>=1.30.0
+openai>=1.66.0
 redis>=5.0.0
 slowapi>=0.1.9
 python-jose[cryptography]>=3.3.0

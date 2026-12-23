@@ -1,6 +1,6 @@
 """Label articles with LLM scores for ML training data collection.
 
-Queries articles that passed filtering, sends each one to gpt-4o-mini to
+Queries articles that passed filtering, sends each one to gpt-6-luna to
 score three dimensions used in scoring.py (currently hardcoded as 3.0):
 
   - audience_fit          (1–5) How well does this match an AI practitioner/researcher?
@@ -9,7 +9,7 @@ score three dimensions used in scoring.py (currently hardcoded as 3.0):
 
 Output: JSONL file where each line is one labeled example:
   {"article_id": "...", "title": "...", "text": "...",
-   "audience_fit": 4, "practical_relevance": 3, "novelty": 2, "model": "gpt-4o-mini"}
+   "audience_fit": 4, "practical_relevance": 3, "novelty": 2, "model": "gpt-6-luna"}
 
 Supports resuming — already-labeled article_ids in the output file are skipped.
 
@@ -41,6 +41,7 @@ from pathlib import Path
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.llm import CHAT_PARAMS, MODEL, PRICE_INPUT, PRICE_OUTPUT
 from app.config import settings
 from app.logging_config import configure_logging
 from app.models.article import Article
@@ -50,17 +51,16 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
-LABEL_MODEL = "gpt-4o-mini"
+LABEL_MODEL = MODEL
 MAX_TEXT_CHARS = 1200          # truncate article text sent to LLM
-REQUESTS_PER_MINUTE = 400      # gpt-4o-mini tier-1 limit; conservative
+REQUESTS_PER_MINUTE = 400      # gpt-6-luna tier-1 limit; conservative
 BATCH_SIZE = 20                # articles per LLM call (saves tokens via batching)
 RETRY_ATTEMPTS = 3
 RETRY_DELAY_SEC = 5.0
 
-# Cost estimate constants (gpt-4o-mini as of 2025)
-# Input: $0.15/1M tokens, Output: $0.60/1M tokens
-INPUT_COST_PER_TOKEN = 0.15 / 1_000_000
-OUTPUT_COST_PER_TOKEN = 0.60 / 1_000_000
+# Cost estimate constants
+INPUT_COST_PER_TOKEN = PRICE_INPUT / 1_000_000
+OUTPUT_COST_PER_TOKEN = PRICE_OUTPUT / 1_000_000
 AVG_INPUT_TOKENS_PER_ARTICLE = 350   # rough estimate
 AVG_OUTPUT_TOKENS_PER_ARTICLE = 30   # just 3 numbers + field names
 
@@ -124,7 +124,7 @@ def _build_user_message(batch: list[dict]) -> str:
 # ---------------------------------------------------------------------------
 
 def _call_openai(batch: list[dict], client) -> list[dict]:
-    """Call gpt-4o-mini for a batch of articles. Returns list of score dicts."""
+    """Call gpt-6-luna for a batch of articles. Returns list of score dicts."""
     user_msg = _build_user_message(batch)
 
     for attempt in range(RETRY_ATTEMPTS):
@@ -137,7 +137,8 @@ def _call_openai(batch: list[dict], client) -> list[dict]:
                 ],
                 temperature=0.1,        # low temperature for consistent scoring
                 response_format={"type": "json_object"},
-                max_tokens=len(batch) * 100 + 200,
+                max_completion_tokens=len(batch) * 100 + 200,
+                **CHAT_PARAMS,
             )
             raw = response.choices[0].message.content.strip()
 

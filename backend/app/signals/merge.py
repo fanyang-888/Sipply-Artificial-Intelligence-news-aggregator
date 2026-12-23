@@ -13,7 +13,7 @@ stories as high as 0.53. So:
    topics the describe stage already matched to the same Sipply story,
    whatever their similarity (a launch's news coverage and its YouTube
    reviews share few words);
-2. gpt-4o-mini says for each pair whether both are the same story (one event
+2. gpt-6-luna says for each pair whether both are the same story (one event
    or announcement, with its follow-ups, reactions and demos);
 3. confirmed pairs are joined (union-find), and each group becomes its
    highest-scoring topic, re-scored over all members.
@@ -32,6 +32,7 @@ from typing import Any, Iterable
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+from app.llm import CHAT_PARAMS, MODEL as LLM_MODEL, PRICE_INPUT, PRICE_OUTPUT
 from app.models.signal import Signal, SignalTopic
 from app.signals.base import strip_hn_prefix
 from app.signals.topics import (
@@ -44,14 +45,14 @@ from app.signals.topics import (
 
 logger = logging.getLogger(__name__)
 
-MODEL = "gpt-4o-mini"
+MODEL = LLM_MODEL
 MIN_PAIR_SIMILARITY = 0.15
 MAX_PAIRS = 40
 TITLES_PER_TOPIC = 5
 MAX_KEYWORDS = 4
 # USD per 1M tokens (same table as app/services/summarization.py)
-_PRICE_INPUT = 0.15
-_PRICE_OUTPUT = 0.60
+_PRICE_INPUT = PRICE_INPUT
+_PRICE_OUTPUT = PRICE_OUTPUT
 
 _SYSTEM = """You check whether two groups of AI-news headlines are about the same story.
 A story is one specific event, announcement or product launch, together with follow-up coverage of it: reactions, analysis, explainers, demos and later developments of the same incident.
@@ -114,7 +115,8 @@ def judge_pairs(client: Any, items: list[tuple[list[str], list[str]]]) -> tuple[
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ],
         temperature=0,
-        max_tokens=2000,
+        max_completion_tokens=2000,
+        **CHAT_PARAMS,
     )
     usage = getattr(response, "usage", None)
     prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0

@@ -24,7 +24,7 @@ def sdk_response(*, cited, sources, text="Brad Smith said AI is less regulated t
             "id": "resp_1",
             "object": "response",
             "created_at": 1792000000,
-            "model": "gpt-4.1-mini",
+            "model": "gpt-6-luna",
             "status": "completed",
             "parallel_tool_calls": True,
             "tool_choice": "required",
@@ -81,8 +81,8 @@ def test_parse_response_reads_citations_sources_and_usage():
     assert parsed["citations"][0]["title"] == "Title 0"
     assert len(parsed["sources"]) == 3 and parsed["searches"] == 1
     assert (parsed["input_tokens"], parsed["output_tokens"]) == (1200, 300)
-    # one search: $0.01 + 8,000 search tokens + 1,200 in + 300 out at gpt-4.1-mini rates
-    assert A.estimate_cost(parsed) == round(0.01 + 9200 * 0.40e-6 + 300 * 1.60e-6, 5)
+    # one search: $0.01, plus 1,200 in (search content is among them) and 300 out at gpt-6-luna rates
+    assert A.estimate_cost(parsed) == round(0.01 + 1200 * 0.10e-6 + 300 * 0.50e-6, 5)
 
 
 def test_parse_response_tolerates_missing_parts():
@@ -151,6 +151,7 @@ def test_run_checks_asks_inner_ring_questions_and_records_citations(db, make_clu
     ]
     call = fake.calls[0]
     assert call["tools"] == [{"type": "web_search", "search_context_size": "medium"}]
+    assert call["model"] == "gpt-6-luna" and call["reasoning"] == {"effort": "low"}
     assert call["tool_choice"] == "required" and call["include"] == ["web_search_call.action.sources"]
 
     checks = {c.topic_label: c for c in db.execute(select(AnswerCheck)).scalars()}
