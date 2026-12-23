@@ -23,7 +23,7 @@ Four times a day a pipeline reads 11 AI news feeds and 7 community platforms, sc
 | **Sources** | 11 news feeds · 7 community platforms |
 | **Pipeline** | 4 runs a day, about 5 minutes each, no manual steps |
 | **Languages** | English and Chinese, on every page |
-| **LLM spend** | under $1 a day: scoring and grouping run on local models, gpt-4o-mini only writes |
+| **LLM spend** | under $1 a day: scoring and grouping run on local models, gpt-6-luna only writes |
 | **Tests** | 392 backend · 100 frontend · 146 smoke checks of the built site, all in CI |
 | **Lighthouse** (mobile) | Accessibility 100 · Best practices 100 · SEO 100 · Performance 94–99 |
 
@@ -84,7 +84,7 @@ flowchart TB
 
     subgraph OUT["Outside services"]
         direction LR
-        OPENAI["OpenAI<br/>gpt-4o-mini"]
+        OPENAI["OpenAI<br/>gpt-6-luna"]
         RESEND["Resend<br/>digest, sign-up and operator email"]
         INDEXNOW["IndexNow<br/>Bing · Yandex · Naver"]
     end
@@ -113,7 +113,7 @@ Railway cron runs `backend/scripts/run_pipeline.py` at 02:00, 08:00, 14:00 and 2
 flowchart TB
     subgraph N["News: a failure here stops the run"]
         direction LR
-        A1["Ingest<br/>RSS and HTML,<br/>ETag gate"] --> A2["Filter<br/>keywords, length,<br/>hash dedup"] --> A3["Score<br/>rules +<br/>TF-IDF Ridge"] --> A4["Cluster<br/>TF-IDF cosine"] --> A5["Status and<br/>cross-day merge"] --> A5b["Merge duplicates<br/>model judge"] --> A6["Summarize<br/>gpt-4o-mini,<br/>3 reader roles"] --> A7["Translate<br/>into Chinese"]
+        A1["Ingest<br/>RSS and HTML,<br/>ETag gate"] --> A2["Filter<br/>keywords, length,<br/>hash dedup"] --> A3["Score<br/>rules +<br/>TF-IDF Ridge"] --> A4["Cluster<br/>TF-IDF cosine"] --> A5["Status and<br/>cross-day merge"] --> A5b["Merge duplicates<br/>model judge"] --> A6["Summarize<br/>gpt-6-luna,<br/>3 reader roles"] --> A7["Translate<br/>into Chinese"]
     end
 
     subgraph R["Trend Radar: best effort, a failure is logged"]
@@ -131,7 +131,7 @@ flowchart TB
     D --> OPS["Operator email<br/>on a failed stage,<br/>daily summary at 20:00"]
 ```
 
-Every stage is a standalone script in `backend/scripts/`; `run_pipeline.py` runs them in order, times each one, and records the result in `pipeline_runs` (shown at `/admin/pipeline-runs`). The radar stages depend on outside APIs, so their failures are logged without failing the news. A paid "what do AI assistants cite" check runs once a week, about $0.80 a month (`ANSWER_CHECKS_ENABLED`). After a successful run the pipeline tells the site which cached pages changed (`/api/revalidate`), so pages can be cached for a day (stories a week) instead of being rebuilt on every visit ([ADR 14](docs/adr/0014-cache-long-refresh-on-change.md)).
+Every stage is a standalone script in `backend/scripts/`; `run_pipeline.py` runs them in order, times each one, and records the result in `pipeline_runs` (shown at `/admin/pipeline-runs`). The radar stages depend on outside APIs, so their failures are logged without failing the news. A paid "what do AI assistants cite" check runs once a week, about $0.50 a month (`ANSWER_CHECKS_ENABLED`). After a successful run the pipeline tells the site which cached pages changed (`/api/revalidate`), so pages can be cached for a day (stories a week) instead of being rebuilt on every visit ([ADR 14](docs/adr/0014-cache-long-refresh-on-change.md)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/chart-run-time-dark.svg" />
@@ -167,7 +167,7 @@ flowchart LR
   <img src="docs/images/chart-signals-light.svg" width="720" alt="Trend Radar signals by platform over the last 14 days: News 5,443 (69%), Hacker News 865 (11%), Bluesky 687 (9%), YouTube 613 (8%), DEV 90, Lobsters 85, GitHub 69 (1% each)" />
 </picture>
 
-**Topics.** Titles are grouped with the same TF-IDF + union-find as the news clusters (threshold tuned on real HN data; big, loose groups are split again). Word overlap misses one story told in different words, so likely duplicate pairs go to gpt-4o-mini, which decides whether to merge them. Each topic gets a 0–100 score:
+**Topics.** Titles are grouped with the same TF-IDF + union-find as the news clusters (threshold tuned on real HN data; big, loose groups are split again). Word overlap misses one story told in different words, so likely duplicate pairs go to gpt-6-luna, which decides whether to merge them. Each topic gets a 0–100 score:
 
 | Component | Weight | What it measures |
 |---|---|---|
@@ -194,7 +194,7 @@ AI assistants and search engines should be able to read, find and cite Sipply:
 - **IndexNow** (`backend/app/services/indexnow.py`). After every successful run the new and updated story pages, the topic pages they appear on, today's day page and the hub pages go to `api.indexnow.org` (Bing, Yandex, Seznam, Naver, Yep). Bing's index feeds ChatGPT search and Copilot, so a new story is findable within minutes. The key file is `public/<key>.txt`; local and test runs never submit. Pages from before IndexNow was added (2026-10-16), or any a run missed, are sent once with `python -m scripts.indexnow_backfill` (the whole sitemap, `--dry-run` to count). See [ADR 9](docs/adr/0009-tell-search-engines.md).
 - **Search Console and Bing Webmaster.** Set `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` in Vercel and the ownership `<meta>` tags appear on every page.
 - **Tested in CI.** The smoke job builds the site, starts it, and reads every kind of page as GPTBot would: titles, canonical URLs, JSON-LD, story links in the HTML, share images, sitemap, robots.txt, llms.txt, a real 404 and a noindex admin. See [ADR 8](docs/adr/0008-test-what-crawlers-see.md).
-- **Citation tracking** (`backend/app/signals/answers.py`, once a week). Monday's 14:00 UTC run asks OpenAI's Responses API with web search the question a reader would ask about each top radar topic (gpt-4.1-mini, about $0.018 a question, 10 questions, about $0.80 a month) and records the answer and the sources it cited. The results are for the operator; public pages describe the world, not Sipply's own standing ([ADR 6](docs/adr/0006-no-self-assessment-in-public.md)).
+- **Citation tracking** (`backend/app/signals/answers.py`, once a week). Monday's 14:00 UTC run asks OpenAI's Responses API with web search the question a reader would ask about each top radar topic (gpt-6-luna, about $0.012 a question, 10 questions, about $0.50 a month) and records the answer and the sources it cited. The results are for the operator; public pages describe the world, not Sipply's own standing ([ADR 6](docs/adr/0006-no-self-assessment-in-public.md)).
 - **Visits sent by AI assistants** (`lib/analytics/ai-referral.ts`). A reader who arrives from ChatGPT, Perplexity, Claude, Gemini, Copilot, DeepSeek, Kimi, Doubao, Grok, Mistral or Meta AI, by the page's referrer or by the `utm_source` the assistant adds to its links, is counted once per tab as an `ai_referral` event named after the assistant. The counts are on `/admin/events`.
 - **MCP server** (`backend/app/mcp_server.py`, at `https://www.sipply.dev/mcp`). AI assistants can read Sipply directly: public, read-only, no login, Streamable HTTP. Four tools, each answering from the website's cached data with a link to every story: `today_news`, `search_stories`, `get_story` (summary, takeaways, every source) and `trend_radar`, in English or Chinese (`lang: "zh"`). Like public pages, it carries no scores or coverage gaps ([ADR 6](docs/adr/0006-no-self-assessment-in-public.md)). To use it in Claude, add a custom connector with that URL; in Claude Code:
 
@@ -241,7 +241,7 @@ The site runs on Vercel (pages) and Railway (API, Postgres, Redis, the cron). In
 | Cache | Redis | Simple TTL cache; the API works without it |
 | ML scoring | scikit-learn (TF-IDF + Ridge) | Three relevance dimensions; trained on 422 GPT-labelled examples |
 | LLM fine-tune | Qwen2.5-1.5B + LoRA | 780 summarization examples; ROUGE-L 0.37 against GPT-4o-mini |
-| AI | OpenAI gpt-4o-mini | Summaries, translation, radar descriptions and merges |
+| AI | OpenAI gpt-6-luna | Summaries, translation, radar descriptions and merges |
 | Email | Resend | Subscriber digest and operator alerts |
 | Search engines | IndexNow | New pages announced after each run |
 | Deployment | Vercel + Railway | Frontend CDN; managed Postgres, Redis and cron |
@@ -259,7 +259,7 @@ The site runs on Vercel (pages) and Railway (API, Postgres, Redis, the cron). In
 | Story clustering | TF-IDF + cosine similarity groups related articles into stories |
 | Related stories | Worked out for every recent story once per run (one TF-IDF fit, a few seconds) and stored, so a story request reads them instead of comparing against thousands of stories |
 | Cross-day dedup | Stories that evolve across days are merged, not duplicated |
-| One event, one story | When outlets word one event differently, gpt-4o-mini confirms the duplicate and the stories merge; old addresses redirect ([ADR 13](docs/adr/0013-merge-duplicate-stories.md)) |
+| One event, one story | When outlets word one event differently, gpt-6-luna confirms the duplicate and the stories merge; old addresses redirect ([ADR 13](docs/adr/0013-merge-duplicate-stories.md)) |
 | Role personalization | PM / Developer / Student lenses with their own "why it matters" |
 | Bilingual | Title, summary, takeaways and why-it-matters translated into Chinese |
 | Ranking | By how big the news is, then recency: `score × e^(-0.15 × age_days)` ([ADR 5](docs/adr/0005-rank-by-story-size.md)) |
@@ -462,7 +462,7 @@ On startup `alembic upgrade head` runs in a background thread, so Railway's heal
 | Variable | Purpose |
 |----------|---------|
 | `DATABASE_URL` | PostgreSQL connection string (`postgresql+psycopg://...`) |
-| `OPENAI_API_KEY` | gpt-4o-mini: summaries, translation, radar |
+| `OPENAI_API_KEY` | gpt-6-luna: summaries, translation, radar |
 | `RESEND_API_KEY` | Email delivery: on the API service (sign-up confirmations) and the cron service (digest, alerts) |
 | `ALERT_EMAIL` | Operator emails: a failed stage, and a 24-hour summary on the 20:00 run (none while unset) |
 | `ANSWER_CHECKS_ENABLED` | The paid AI-answer check runs every Monday by default; `1` makes it daily, `off` stops it |

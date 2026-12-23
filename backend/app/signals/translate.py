@@ -3,7 +3,7 @@
 Only titles the radar can show are translated — topic members and
 question-shaped posts in the window — and each title only once (stored in
 ``signals.title_zh``; a changed title is reset by the upsert). Titles go to
-gpt-4o-mini in batches of BATCH_SIZE as one JSON request, capped at
+gpt-6-luna in batches of BATCH_SIZE as one JSON request, capped at
 MAX_PER_RUN per run. First backfill ≈ 1,000 short titles ≈ $0.02; a normal
 run afterwards translates a few dozen new ones.
 """
@@ -18,16 +18,17 @@ from typing import Any
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.llm import CHAT_PARAMS, MODEL as LLM_MODEL, PRICE_INPUT, PRICE_OUTPUT
 from app.models.signal import Signal
 
 logger = logging.getLogger(__name__)
 
-MODEL = "gpt-4o-mini"
+MODEL = LLM_MODEL
 BATCH_SIZE = 40
 MAX_PER_RUN = 1200
 # USD per 1M tokens (same table as app/services/summarization.py)
-_PRICE_INPUT = 0.15
-_PRICE_OUTPUT = 0.60
+_PRICE_INPUT = PRICE_INPUT
+_PRICE_OUTPUT = PRICE_OUTPUT
 
 _SYSTEM = """You translate short English headlines and forum post titles about AI into Simplified Chinese (简体中文).
 Keep names of products, models, companies and people in English (Claude, GPT-6, OpenAI, Hugging Face, Sam Altman).
@@ -65,7 +66,8 @@ def translate_batch(client: Any, titles: list[str]) -> tuple[list[str | None], i
         response_format={"type": "json_object"},
         messages=[{"role": "system", "content": _SYSTEM}, {"role": "user", "content": payload}],
         temperature=0.2,
-        max_tokens=4000,
+        max_completion_tokens=4000,
+        **CHAT_PARAMS,
     )
     usage = getattr(response, "usage", None)
     prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0

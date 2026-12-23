@@ -7,7 +7,7 @@ mainstream or picking-up topic with no Sipply story it writes what an editor
 needs to cover it: a headline, the angle, the questions readers ask, and a few
 facts, each taken from one of the topic's posts and linked to it.
 
-gpt-4o-mini may only use the posts it is given. A fact that doesn't name one of
+gpt-6-luna may only use the posts it is given. A fact that doesn't name one of
 the topic's posts is dropped, and a brief with fewer than MIN_FACTS facts is
 not stored. A topic is briefed once and again only after it grows by
 REBRIEF_GROWTH; normal runs cost well under a cent.
@@ -24,13 +24,14 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.llm import CHAT_PARAMS, MODEL as LLM_MODEL, PRICE_INPUT, PRICE_OUTPUT
 from app.models.signal import Signal, SignalTopic
 from app.signals.base import source_family, strip_hn_prefix
 from app.signals.topics import engagement_of, evidence_ring
 
 logger = logging.getLogger(__name__)
 
-MODEL = "gpt-4o-mini"
+MODEL = LLM_MODEL
 BATCH_SIZE = 5
 MAX_BRIEFS_PER_RUN = 15
 POSTS_PER_TOPIC = 8
@@ -44,8 +45,8 @@ ANGLE_MAX_CHARS = 400
 FACT_MAX_CHARS = 300
 QUESTION_MAX_CHARS = 200
 # USD per 1M tokens (same table as app/signals/describe.py)
-_PRICE_INPUT = 0.15
-_PRICE_OUTPUT = 0.60
+_PRICE_INPUT = PRICE_INPUT
+_PRICE_OUTPUT = PRICE_OUTPUT
 
 _SYSTEM = """You prepare content briefs for Sipply, an AI news site, about topics people are discussing that Sipply hasn't covered yet. Each input topic has a short summary, the question readers ask AI assistants about it, and its most-engaged posts, numbered, with platform, title and text.
 
@@ -155,7 +156,8 @@ def brief_batch(client: Any, items: list[dict[str, Any]]) -> tuple[list[dict[str
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ],
         temperature=0.2,
-        max_tokens=6000,
+        max_completion_tokens=6000,
+        **CHAT_PARAMS,
     )
     usage = getattr(response, "usage", None)
     prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0

@@ -24,6 +24,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.llm import CHAT_PARAMS, MODEL, PRICE_INPUT, PRICE_OUTPUT
 from app.models.cluster import Cluster
 from app.services.text_clean import clean_title
 
@@ -34,9 +35,9 @@ HEADLINE_MAX = 120
 # Older stories get a headline a few at a time, newest first, back to this many days
 HEADLINE_BACKFILL_DAYS = 60
 BACKFILL_BATCH = 20
-BACKFILL_MODEL = "gpt-4o-mini"
-_PRICE_IN = 0.15 / 1_000_000
-_PRICE_OUT = 0.60 / 1_000_000
+BACKFILL_MODEL = MODEL
+_PRICE_IN = PRICE_INPUT / 1_000_000
+_PRICE_OUT = PRICE_OUTPUT / 1_000_000
 _WORD = re.compile(r"[a-z0-9]+")
 _QUOTES = "\"'“”‘’「」"
 
@@ -148,7 +149,8 @@ def backfill_headlines(db: Session, client: Any, *, now: datetime, limit: int = 
                     {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
                 ],
                 temperature=0.3,
-                max_tokens=2000,
+                max_completion_tokens=2000,
+                **CHAT_PARAMS,
             )
             rows = json.loads(response.choices[0].message.content or "{}").get("stories") or []
         except Exception:

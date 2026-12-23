@@ -9,13 +9,14 @@ with the web_search tool. Each check stores the answer, the inline citations
 (url_citation annotations), every source the search consulted, and whether a
 sipply.dev page was among them.
 
-Price (developers.openai.com/api/docs/pricing, 2026-10): $10 per 1,000 search
-calls, plus search content billed as a fixed 8,000-input-token block per call
-for gpt-4.1-mini ($0.40 / 1M input, $1.60 / 1M output) — about $0.014 a
-question, ~$0.14 a day at MAX_CHECKS.
+Price (developers.openai.com/api/docs/pricing, 2026-12-23): $10 per 1,000 search
+calls, plus search content billed at the model's token rates (app/llm.py) — about
+$0.012 a question, ~$0.50 a month at MAX_CHECKS a week.
 
 This is the API's search, not the ChatGPT app: a proxy for what assistants
-cite, comparable over time because the model and settings stay fixed.
+cite, comparable over time while the model and settings stay fixed. Both changed
+on 2026-12-23 (gpt-4.1-mini shuts down), so runs before and after differ for
+that reason too.
 """
 
 from __future__ import annotations
@@ -28,22 +29,22 @@ from urllib.parse import urlsplit
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.llm import MODEL as LLM_MODEL, PRICE_INPUT, PRICE_OUTPUT
 from app.models.answer_check import AnswerCheck
 from app.models.signal import SignalTopic
 from app.signals.topics import evidence_ring
 
 logger = logging.getLogger(__name__)
 
-MODEL = "gpt-4.1-mini"
+MODEL = LLM_MODEL
 MAX_CHECKS = 10
 RETENTION_DAYS = 90
 ANSWER_MAX_CHARS = 4000
 SIPPLY_DOMAIN = "sipply.dev"
 # USD
 _PRICE_SEARCH_CALL = 0.010
-_SEARCH_CONTENT_TOKENS = 8_000
-_PRICE_INPUT = 0.40 / 1_000_000
-_PRICE_OUTPUT = 1.60 / 1_000_000
+_PRICE_INPUT = PRICE_INPUT / 1_000_000
+_PRICE_OUTPUT = PRICE_OUTPUT / 1_000_000
 
 
 def _get(obj: Any, name: str, default: Any = None) -> Any:
@@ -102,8 +103,9 @@ def parse_response(response: Any) -> dict[str, Any]:
 
 def estimate_cost(parsed: dict[str, Any]) -> float:
     calls = max(1, parsed["searches"])
+    # Search content is billed at the model's rates and counted in input_tokens
     return round(
-        calls * (_PRICE_SEARCH_CALL + _SEARCH_CONTENT_TOKENS * _PRICE_INPUT)
+        calls * _PRICE_SEARCH_CALL
         + parsed["input_tokens"] * _PRICE_INPUT
         + parsed["output_tokens"] * _PRICE_OUTPUT,
         5,
@@ -113,6 +115,7 @@ def estimate_cost(parsed: dict[str, Any]) -> float:
 def ask(client: Any, question: str) -> dict[str, Any]:
     response = client.responses.create(
         model=MODEL,
+        reasoning={"effort": "low"},
         tools=[{"type": "web_search", "search_context_size": "medium"}],
         tool_choice="required",
         include=["web_search_call.action.sources"],

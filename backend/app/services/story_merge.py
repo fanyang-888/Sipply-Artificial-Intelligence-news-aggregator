@@ -14,7 +14,7 @@ matching reached 0.23, so no threshold works. As for Trend Radar topics
    MAX_DAYS_APART apart, with TF-IDF cosine (title + summary opening) >=
    MIN_PAIR_SIMILARITY, best first, at most MAX_PAIRS; never two research
    papers, and never a pair already judged different;
-2. gpt-4o-mini says for each pair whether both report the same event;
+2. gpt-6-luna says for each pair whether both report the same event;
 3. confirmed pairs are joined (union-find); a group holding a pair judged
    different is left apart. Each group keeps its oldest
    published story, whose address search engines already know; the others'
@@ -37,6 +37,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.llm import CHAT_PARAMS, MODEL as LLM_MODEL, PRICE_INPUT, PRICE_OUTPUT
 from app.models.answer_check import AnswerCheck
 from app.models.cluster import Cluster
 from app.models.signal import SignalTopic
@@ -47,7 +48,7 @@ from app.services.home_ranking import story_kind
 
 logger = logging.getLogger(__name__)
 
-MODEL = "gpt-4o-mini"
+MODEL = LLM_MODEL
 WINDOW_DAYS = 4
 MAX_DAYS_APART = 3
 MIN_PAIR_SIMILARITY = 0.12
@@ -57,8 +58,8 @@ ABOUT_CHARS = 300
 # cluster.meta key: ids of stories GPT said report something else, never asked again
 NOT_SAME_KEY = "not_same_as"
 # USD per 1M tokens (same table as app/services/summarization.py)
-_PRICE_INPUT = 0.15
-_PRICE_OUTPUT = 0.60
+_PRICE_INPUT = PRICE_INPUT
+_PRICE_OUTPUT = PRICE_OUTPUT
 
 _SYSTEM = """You check whether two stories on an AI news site report the same news. Each story is given as the headlines of its articles and the opening of its summary.
 Answer "same": true only when both report the same specific event: the same launch, announcement, deal, lawsuit, policy or terms change, incident, or statement, whether the outlets word it differently or one reports a later turn of that same incident (for example a company's change and then its reversal).
@@ -126,7 +127,8 @@ def judge_pairs(
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ],
         temperature=0,
-        max_tokens=1500,
+        max_completion_tokens=1500,
+        **CHAT_PARAMS,
     )
     usage = getattr(response, "usage", None)
     prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0

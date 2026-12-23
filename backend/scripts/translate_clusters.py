@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select
 
+from app.llm import CHAT_PARAMS, MODEL as LLM_MODEL
 from app.config import settings
 from app.db import SessionLocal
 from app.logging_config import configure_logging
@@ -28,7 +29,7 @@ from app.services.headlines import valid_headline
 configure_logging()
 logger = logging.getLogger(__name__)
 
-MODEL = "gpt-4o-mini"
+MODEL = LLM_MODEL
 
 _SYSTEM = """You are a professional translator specializing in AI/tech content.
 Translate the following English cluster summary fields into Simplified Chinese (简体中文).
@@ -72,7 +73,8 @@ def _translate_cluster(client, cluster: Cluster) -> dict:
             {"role": "user", "content": user},
         ],
         temperature=0.2,
-        max_tokens=1200,
+        max_completion_tokens=1200,
+        **CHAT_PARAMS,
     )
     raw = response.choices[0].message.content or "{}"
     return json.loads(raw)

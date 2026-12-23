@@ -40,6 +40,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.llm import CHAT_PARAMS, MODEL, PRICE_INPUT, PRICE_OUTPUT
 from app.config import settings
 from app.models.article import Article
 from app.models.cluster import Cluster
@@ -50,14 +51,11 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
-ARTICLE_MODEL = "gpt-4o-mini"
-CLUSTER_MODEL = "gpt-4o-mini"
+ARTICLE_MODEL = MODEL
+CLUSTER_MODEL = MODEL
 MAX_ARTICLE_WORDS = 1200   # truncate article text before sending
 MAX_CLUSTER_ARTICLES = 8   # max articles summaries to include in cluster prompt
 
-# OpenAI pricing (USD per 1M tokens) — update if pricing changes
-_PRICE_INPUT: dict[str, float] = {"gpt-4o-mini": 0.15, "gpt-4o": 2.50}
-_PRICE_OUTPUT: dict[str, float] = {"gpt-4o-mini": 0.60, "gpt-4o": 10.00}
 # Daily cost alert threshold (USD) — log a WARNING if exceeded
 DAILY_COST_ALERT_USD = float(__import__("os").getenv("LLM_COST_ALERT_USD", "1.0"))
 
@@ -117,11 +115,9 @@ def _truncate_words(text: str, max_words: int) -> str:
     return " ".join(words[:max_words]) + " [...]"
 
 
-def _estimate_cost(model: str, prompt_tokens: int, completion_tokens: int) -> float:
+def _estimate_cost(prompt_tokens: int, completion_tokens: int) -> float:
     """Return estimated USD cost for one LLM call."""
-    input_rate = _PRICE_INPUT.get(model, 2.50)
-    output_rate = _PRICE_OUTPUT.get(model, 10.00)
-    return prompt_tokens / 1_000_000 * input_rate + completion_tokens / 1_000_000 * output_rate
+    return prompt_tokens / 1_000_000 * PRICE_INPUT + completion_tokens / 1_000_000 * PRICE_OUTPUT
 
 
 def _call_llm(
@@ -136,13 +132,14 @@ def _call_llm(
             {"role": "user", "content": user},
         ],
         temperature=0.3,
-        max_tokens=800,
+        max_completion_tokens=800,
+        **CHAT_PARAMS,
     )
     raw = response.choices[0].message.content or "{}"
     usage = response.usage
     prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0
     completion_tokens = getattr(usage, "completion_tokens", 0) or 0
-    cost = _estimate_cost(model, prompt_tokens, completion_tokens)
+    cost = _estimate_cost(prompt_tokens, completion_tokens)
     return json.loads(raw), cost
 
 
